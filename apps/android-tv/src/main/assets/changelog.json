@@ -1,5 +1,15 @@
 [
   {
+    "version": "3.1.2",
+    "date": "2026-12-06",
+    "title": "Home previews on the SHIELD, and clearer errors",
+    "notes": [
+      "The live preview inside a Home tile now shows the picture on the NVIDIA SHIELD (it played sound over a black tile).",
+      "If your provider's server address stops working, Sparky says so and points you to Settings → Change login, instead of a technical error or \"Loading details…\" that never finishes.",
+      "The log now records how long each preview took to show its first picture."
+    ]
+  },
+  {
     "version": "3.1.1",
     "date": "2026-11-20",
     "title": "Quicker start and a clearer log",

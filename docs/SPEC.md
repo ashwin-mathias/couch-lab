@@ -1,6 +1,6 @@
 # Sparky IPTV — Product specification
 
-Version described: **3.1.1** (November 2026). 3.1 adds the Windows and Mac app (§21); 3.1.1 tunes startup, channel switch timing and the log. This file says **what the app does**. How it looks is in [DESIGN.md](DESIGN.md), how it's built in [ARCHITECTURE.md](ARCHITECTURE.md), and how to prove it works in [ACCEPTANCE.md](ACCEPTANCE.md).
+Version described: **3.1.2** (December 2026). 3.1 adds the Windows and Mac app (§21); 3.1.1 tunes startup, channel switch timing and the log; 3.1.2 fixes Home tile previews on Android 11 and explains a provider address that no longer works. This file says **what the app does**. How it looks is in [DESIGN.md](DESIGN.md), how it's built in [ARCHITECTURE.md](ARCHITECTURE.md), and how to prove it works in [ACCEPTANCE.md](ACCEPTANCE.md).
 
 Words used: in quoted on-screen text, `␣` marks a space that must be kept (hint lines use three spaces around each `·`; meta lines join with `   ·   `). **must** = required; **should** = strong default. "OK" = the remote's centre button. ◀ ▶ ▲ ▼ = D-pad. "Hold OK" = press longer than 600 ms.
 
@@ -189,6 +189,8 @@ Paused or behind live (§7.7):
   - (2.9) **Honest timing**: a return to the channel already playing isn't timed (no stream opened). The time after the 300 ms settle wait is shown separately as "stream". A switch that needed a retry or the other format is kept out of the average.
   - (3.1.1) Only the **new** stream's first picture ends the timing (a frame from the old stream during the settle wait used to log 0.1 s switches). A return to the channel already playing logs "Channel switch: already playing".
   - (3.1.1) The log line splits the stream part where the player can tell (Google TV): "Channel switch: 4.6 s (stream 4.3 s · connect 0.2 · first byte 3.6 · first frame 0.5 · retries 1)". *connect* = opening the link to a connection being ready; *first byte* = to the provider's first answer; *first frame* = to the first picture. "retries N" appears only when there were retries. The desktop logs the stream part without the split.
+  - (3.1.2) **Previews are logged too**, kept out of the switch average: "Preview in a tile: 1.9 s (connect 0.0 · first byte 0.6 · first frame 1.3)" or "Preview in the preview pane: …", timed from when the preview starts playing (after the 0.7 s / 1 s focus wait) to its first picture.
+  - The switch average and "Slow switches" live in memory: they start empty after every app start, so Diagnostics shows them only once a channel has been switched in full screen since then.
 - **Decoder didn't start** (3.1.1): on `DECODER_INIT_FAILED` the player is stopped (which frees the video decoder) and the channel is opened once more after 300 ms; the log shows "Channel N: decoder didn't start (…); retrying in 0.3 s". A second failure shows the usual error.
 - **Live format** (2.9): links use the format from Settings → Playback → Live format (§14). Automatic uses what the provider reports at login.
 - **Too many connections** (2.9, HTTP 429/458/509): see §7.9.
@@ -246,10 +248,12 @@ Errors show the provider's actual code and what to do. The same wording is used 
 | Other HTTP | "Provider returned an error (418)" |
 | Connection timeout | "Provider didn't respond in time: check your internet connection" |
 | Connection failed | "Couldn't connect to your provider: check your internet connection" |
+| Server name not found (3.1.2, Google TV) | "Can't find your provider's server (vpn.example.cc). Its address may have changed: check it in Settings → Change login, or ask your provider." No format fallback is tried. |
 | Damaged stream | "The stream from your provider is damaged (ERROR_CODE_…)" |
 | Anything else | "This <thing> isn't playing right now (ERROR_CODE_…)" |
 
 - The log line carries the details, e.g. "Live playback failed on channel 101 CNN: HTTP 509 · ERROR_CODE_IO_BAD_HTTP_STATUS".
+- (3.1.2) The same server-not-found, timeout and connection wording is used outside the player: the loading screen error, the "Couldn't update: …" toast, the sign-in step, "Couldn't load episodes: …" and the movie page, which shows "Couldn't load details: …" instead of "Loading details…" when the details can't be fetched.
 
 ### 7.9 Too many connections (2.9)
 The plan allows **one stream**. HTTP 429, 458 or 509 means the provider is still counting another stream: either the previous channel (it holds the slot for a few seconds), or another device.
@@ -328,7 +332,7 @@ The plan allows **one stream**. HTTP 429, 458 or 509 means the provider is still
 - Shows:
   - "MOVIE" and the title (40 Bold, 2 lines).
   - Meta: year · genre · "1h 52m" · "★ 7.1".
-  - The plot (6 lines; "Loading details…" while loading), the director, and the cast.
+  - The plot (6 lines; "Loading details…" while loading, "Couldn't load details: <reason>" if that fails (3.1.2)), the director, and the cast.
   - If in progress: a progress bar and "N min left".
 - Buttons: **Play** / **Resume** (focused), **Start over** (only if in progress), and **Add to favorites** / **In favorites**.
 - A 2:3 poster (300 wide) sits on the right.

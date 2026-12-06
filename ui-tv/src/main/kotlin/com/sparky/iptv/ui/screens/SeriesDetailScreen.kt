@@ -80,7 +80,7 @@ fun SeriesDetailScreen(vm: AppViewModel, series: Series) {
                 T(
                     plot ?: when {
                         result == null -> "Loading episodes…"
-                        result?.isFailure == true -> "Couldn't load episodes: ${result?.exceptionOrNull()?.message}"
+                        result?.isFailure == true -> "Couldn't load episodes: ${result?.exceptionOrNull()?.let { com.sparky.iptv.data.NetErrors.describe(it) }}"
                         else -> ""
                     },
                     size = 15, color = C.Muted, maxLines = 4, lineHeight = 1.6f,

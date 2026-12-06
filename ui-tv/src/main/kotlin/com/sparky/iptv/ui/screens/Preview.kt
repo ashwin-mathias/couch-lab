@@ -49,7 +49,7 @@ fun PreviewDriver(vm: AppViewModel, focused: Channel?) {
     LaunchedEffect(focused?.id) {
         val ch = focused ?: return@LaunchedEffect
         delay(700)
-        PlayerHolder.play(ch.url)
+        vm.playPreview(ch.url, "the preview pane")
     }
     DisposableEffect(Unit) {
         vm.liveHandoff = false

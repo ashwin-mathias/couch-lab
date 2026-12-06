@@ -201,9 +201,13 @@ fun RemoteImage(
     )
 }
 
-/** The video: libVLC's newest frame, fitted inside the box on black. */
+/**
+ * The video: libVLC's newest frame, fitted inside the box on black.
+ * [inTile] matters only on Google TV (3.1.2); the desktop draws frames itself either way.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-fun PlayerSurface(modifier: Modifier = Modifier) {
+fun PlayerSurface(modifier: Modifier = Modifier, inTile: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val gen = PlayerHolder.generation
     val engine = PlayerHolder.get() as? VlcEngine
     val tick = engine?.frameTick ?: 0

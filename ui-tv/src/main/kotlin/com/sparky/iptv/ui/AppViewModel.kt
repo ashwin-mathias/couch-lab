@@ -203,7 +203,7 @@ class AppViewModel : ViewModel() {
                     AppLog.e("Loading failed", t)
                     loadError = when (t) {
                         is OutOfMemoryError -> "Your provider's catalog was too large to load on this device."
-                        else -> t.message ?: "Couldn't reach your provider."
+                        else -> com.sparky.iptv.data.NetErrors.describe(t)
                     }
                 } finally {
                     refreshing = false
@@ -225,7 +225,7 @@ class AppViewModel : ViewModel() {
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 AppLog.e("Background update failed", t)
-                if (showToast) toast = "Couldn't update: ${t.message}"
+                if (showToast) toast = "Couldn't update: ${com.sparky.iptv.data.NetErrors.describe(t)}"
             } finally {
                 refreshing = false
             }
@@ -1022,6 +1022,38 @@ class AppViewModel : ViewModel() {
     /** A switch to the channel that was already playing (for example preview → full screen): not timed. */
     fun recordAlreadyPlaying() = AppLog.i("Channel switch: already playing")
 
+    // ---------- preview timing (3.1.2) ----------
+    // Previews were never logged, so a preview problem left no trace (6 Dec: a black Home tile on the SHIELD).
+    // One line when the preview's first frame shows; kept out of the channel switch average.
+    private var previewListener: com.sparky.iptv.player.PlayerListener? = null
+
+    /**
+     * Plays a preview of [url] and logs how long its first frame took. [where] is "the preview pane" (Live TV, Favorites) or
+     * "a tile". The delay before a preview starts (0.7 or 1 s of focus) isn't counted.
+     */
+    fun playPreview(url: String, where: String) {
+        val p0 = PlayerHolder.current()
+        previewListener?.let { l -> p0?.removeListener(l) }
+        previewListener = null
+        val started = com.sparky.iptv.ui.components.elapsedMs()
+        if (!PlayerHolder.play(url)) return
+        val p = PlayerHolder.current() ?: return
+        val l = object : com.sparky.iptv.player.PlayerListener {
+            var done = false
+            override fun onRenderedFirstFrame() {
+                if (done) return
+                done = true
+                val t = com.sparky.iptv.ui.components.elapsedMs()
+                val st = p.startTimings()
+                val split = st?.takeIf { it.openedAt in started..t && it.connectedAt >= it.openedAt && it.firstByteAt >= it.connectedAt && it.connectedAt > 0 }
+                    ?.let { Triple(it.connectedAt - it.openedAt, it.firstByteAt - it.connectedAt, t - it.firstByteAt) }
+                AppLog.i(previewLine(where, t - started, split))
+            }
+        }
+        p.addListener(l)
+        previewListener = l
+    }
+
     fun slowSwitchSummary(): String? {
         val r = recentSwitches.toList()
         if (r.isEmpty()) return null
@@ -1041,6 +1073,13 @@ class AppViewModel : ViewModel() {
             if (retries > 0) parts += "retries $retries"
             return "Channel switch: ${s(ms)} s (${parts.joinToString(" · ")})"
         }
+
+        /** "Preview in a tile: 1.9 s (connect 0.0 · first byte 0.6 · first frame 1.3)" (3.1.2). */
+        fun previewLine(where: String, ms: Long, split: Triple<Long, Long, Long>?): String {
+            fun s(v: Long) = "%.1f".format(v / 1000.0)
+            val detail = split?.let { " (connect ${s(it.first)} · first byte ${s(it.second)} · first frame ${s(it.third)})" } ?: ""
+            return "Preview in $where: ${s(ms)} s$detail"
+        }
     }
 
     fun nowNext(chId: String, now: Long): Pair<EpgEntry?, EpgEntry?> {
@@ -1050,7 +1089,7 @@ class AppViewModel : ViewModel() {
     }
 
     // ---------- details ----------
-    suspend fun movieInfo(m: Movie): MovieInfo? = repo.movieInfo(m)
+    suspend fun movieInfo(m: Movie): Result<MovieInfo?> = runCatching { repo.movieInfo(m) }
     suspend fun seriesInfo(s: Series): Result<SeriesInfo> = runCatching { repo.seriesInfo(s) }
 
     // ---------- playback ----------

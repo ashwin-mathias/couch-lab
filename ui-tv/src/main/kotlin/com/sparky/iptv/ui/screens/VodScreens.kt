@@ -181,7 +181,9 @@ fun PosterTile(title: String, image: String?, fav: Boolean, onClick: () -> Unit,
 @Composable
 fun MovieDetailScreen(vm: AppViewModel, movie: Movie) {
     BackHandler { vm.pop() }
-    val info by produceState<MovieInfo?>(null, movie.id) { value = vm.movieInfo(movie) }
+    // 3.1.2: a failure shows why instead of "Loading details…" for ever.
+    val infoResult by produceState<Result<MovieInfo?>?>(null, movie.id) { value = vm.movieInfo(movie) }
+    val info = infoResult?.getOrNull()
     val progress = remember(vm.progressVersion, movie.id) { vm.progress(movie.progressKey) }
     val fav = movie.favKey in vm.favorites
     val playFocus = remember { FocusRequester() }
@@ -197,7 +199,12 @@ fun MovieDetailScreen(vm: AppViewModel, movie: Movie) {
             )
             if (meta.isNotEmpty()) T(meta.joinToString("   ·   "), size = 14, color = C.Text2)
             T(
-                info?.plot ?: if (info == null) "Loading details…" else "",
+                info?.plot ?: when {
+                    infoResult == null -> "Loading details…"
+                    infoResult?.isFailure == true ->
+                        "Couldn't load details: ${infoResult?.exceptionOrNull()?.let { com.sparky.iptv.data.NetErrors.describe(it) }}"
+                    else -> ""
+                },
                 size = 15, color = C.Muted, maxLines = 6, lineHeight = 1.6f,
                 modifier = Modifier.padding(top = 4.u),
             )

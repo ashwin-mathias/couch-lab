@@ -65,4 +65,18 @@ class CoreTest {
         prefs.liveFormatChoice = "ts"
         assertEquals("ts", prefs.effectiveLiveFormat)
     }
+
+    @Test
+    fun unknownHostWording() {
+        // 3.1.2: the 6 Dec log ("Unable to resolve host … No address associated with hostname").
+        val android = java.io.IOException("wrapped",
+            java.net.UnknownHostException("Unable to resolve host \"vpn.example.cc\": No address associated with hostname"))
+        assertEquals("vpn.example.cc", NetErrors.unknownHost(android))
+        assertEquals("vpn.example.cc", NetErrors.unknownHost(java.net.UnknownHostException("vpn.example.cc")))
+        assertNull(NetErrors.unknownHost(java.io.IOException("other")))
+        assertTrue(NetErrors.describe(android).startsWith("Can't find your provider's server (vpn.example.cc)."))
+        assertEquals("Provider didn't respond in time: check your internet connection",
+            NetErrors.describe(java.net.SocketTimeoutException("x")))
+        assertEquals("HTTP 500", NetErrors.describe(java.io.IOException("HTTP 500")))
+    }
 }

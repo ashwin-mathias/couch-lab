@@ -161,7 +161,7 @@ class Repository(
             // 3.1.1: say which format the links actually use, not only what the server offers.
             AppLog.i("Signed in · status ${acct.status} · server offers ${acct.liveFormat} · live format ${prefs.effectiveLiveFormat}")
         } catch (e: Exception) {
-            listener.update(0, StepStatus.FAILED, e.message ?: "Couldn't sign in")
+            listener.update(0, StepStatus.FAILED, NetErrors.describe(e, e.message ?: "Couldn't sign in"))
             AppLog.e("Sign-in failed", e)
             throw e
         }
@@ -385,10 +385,11 @@ class Repository(
         return null
     }
 
+    /** Null for playlists without details (not Xtream). Throws if the provider can't be reached (3.1.2). */
     suspend fun movieInfo(m: Movie): MovieInfo? {
         val x = xtream() ?: return null
         return runCatching { Parsers.movieInfo(x.raw("get_vod_info", "&vod_id=${m.id}")) }
-            .onFailure { AppLog.e("Movie details failed", it) }.getOrNull()
+            .onFailure { AppLog.e("Movie details failed", it) }.getOrThrow()
     }
 
     suspend fun seriesInfo(s: Series): SeriesInfo {

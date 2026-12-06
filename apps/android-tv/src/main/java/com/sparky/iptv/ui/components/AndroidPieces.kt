@@ -35,14 +35,24 @@ fun RemoteImage(
     AsyncImage(model = model, contentDescription = contentDescription, contentScale = contentScale, modifier = modifier, onError = { onError() })
 }
 
-/** The video surface. The one shared player is attached while this is on screen. */
+/**
+ * The video surface. The one shared player is attached while this is on screen.
+ * [inTile] (3.1.2): a TextureView for previews inside a tile that grows when highlighted. A SurfaceView
+ * can't follow that scale and clip on Android 11 (SHIELD showed black with sound); full screen and the
+ * Live TV pane keep the SurfaceView (smoother, HDR).
+ */
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayerSurface(modifier: Modifier = Modifier) {
+fun PlayerSurface(modifier: Modifier = Modifier, inTile: Boolean = false) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
-            PlayerView(ctx).apply {
+            val view = if (inTile) {
+                android.view.LayoutInflater.from(ctx).inflate(com.sparky.iptv.R.layout.player_view_texture, null) as PlayerView
+            } else {
+                PlayerView(ctx)
+            }
+            view.apply {
                 // Our own Compose controls handle the remote, so the stock controller is off and the view never takes focus.
                 useController = false
                 player = (PlayerHolder.get() as ExoEngine).exo

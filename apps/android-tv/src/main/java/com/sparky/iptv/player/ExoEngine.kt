@@ -179,8 +179,10 @@ class ExoEngine(ctx: Context) : PlayerEngine {
 
         fun toError(e: PlaybackException): PError {
             val code = httpCode(e)
+            val host = com.sparky.iptv.data.NetErrors.unknownHost(e)
             val kind = when {
                 code != null -> PError.Kind.HTTP
+                host != null -> PError.Kind.NO_SERVER
                 e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> PError.Kind.BEHIND_LIVE
                 e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> PError.Kind.TIMEOUT
                 e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> PError.Kind.CONNECTION
@@ -188,7 +190,7 @@ class ExoEngine(ctx: Context) : PlayerEngine {
                     e.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> PError.Kind.DAMAGED
                 else -> PError.Kind.OTHER
             }
-            return PError(code, e.errorCodeName, kind)
+            return PError(code, e.errorCodeName, kind, host)
         }
     }
 }

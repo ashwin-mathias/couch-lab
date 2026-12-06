@@ -211,6 +211,14 @@ Tick each box. Note the build number at the top of the run.
 - [ ] L12f. Diagnostics → Test live formats: the pill shows "Testing… warm-up" first; the log has one "warm-up … (not counted)" line and the averages use 3 tries each.
 - [ ] L12g. Sign-in line reads "Signed in · status Active · server offers m3u8 · live format ts".
 
+## L13. Tile previews and server errors (3.1.2)
+- [ ] L13a. **SHIELD**: Home → rest on a channel tile in Favorites, then in Recently watched. After about 1 s the picture plays inside the tile (not black), with sound, and stays inside the rounded, enlarged tile.
+- [ ] L13b. Same on the Google TV dongle: the tile preview still plays as before.
+- [ ] L13c. From a playing tile, OK opens full screen on the same channel without the stream restarting ("Channel switch: already playing"); no long black flash on the way.
+- [ ] L13d. Live TV preview pane and full screen on the SHIELD look as before (SurfaceView unchanged).
+- [ ] L13e. The log has "Preview in a tile: X s (…)" and "Preview in the preview pane: X s (…)" lines; they don't change Diagnostics' channel switch average.
+- [ ] L13f. With an unreachable server name (Change login → server `http://nosuchhost.invalid`, or provider address gone): the loading screen, a movie page ("Couldn't load details: Can't find your provider's server …") and a channel all say the server can't be found and point to Settings → Change login. The log line for a channel ends "· server name not found (host)".
+
 ## L11. Shared screens (3.1, no visible change on the TV)
 - [ ] L11a. The update installs 3.1 over 3.0 in place; login, favorites, folders and settings kept.
 - [ ] L11b. Quick pass of every screen, the player (live, pause, catch-up, a movie with subtitles), the subtitle style preview, and the setup / backup QR codes (they scan).
@@ -296,4 +304,6 @@ Tick each box. Note the build number at the top of the run.
 | R30 | 3.1 | Resumes after a catch-up pause were not always logged | L12e |
 | R31 | 2.9 | Format test favoured ts: the first (m3u8) try paid one-off setup costs | L12f |
 | R32 | 3.1 | "Decoder init failed" on NEWSMAX (4 Nov, once) ended playback with no retry | Hard to reproduce; the log shows "decoder didn't start … retrying" if it happens again |
+| R33 | 2.1 | Home tile preview black with sound on the SHIELD (Android 11); fine on the Google TV dongle (6 Dec) | L13a, L13b |
+| R34 | 2.5 | Provider address gone: "UnknownHostException" in the log and "Loading details…" for ever on the movie page (6 Dec) | L13f |
 | R15 | 2.4 | Vague "This channel isn't playing right now." with no reason | Play on 2 devices: the message names the code (509) and the fix |

@@ -8,6 +8,9 @@ Why the app is the way it is. Read this before changing behaviour, so settled qu
 
 | Version | Decision | Reason |
 |---|---|---|
+| 3.1.2 | **Tile previews use a TextureView; full screen and the preview pane keep the SurfaceView** | The tile grows and clips when highlighted, which a SurfaceView can't follow on Android 11 (SHIELD). TextureView costs a little GPU and shows HDR as SDR, which doesn't matter at tile size. Ashwin agreed (6 Dec) |
+| 3.1.2 | **A server name that can't be found gets its own message pointing to Change login**, and no format fallback | Providers change addresses; "check your internet connection" sent you the wrong way |
+| 3.1.2 | **Previews log their own line, outside the switch average** | A preview problem left no trace in the log; mixing previews in would change what the switch average means |
 | 3.1.1 | **Movies and series are read after the channels again** (the faster reader stays) | Ashwin agreed the 2.9 rule: Home stayed above 5 s on 5 of 8 starts with parallel reading (20 Nov log) |
 | 3.1.1 | **Switch log splits connect / first byte / first frame and counts slow switches; no behaviour change** | 1 in 5 switches took 4–5 s with no way to tell provider from app |
 | 3.1.1 | **Format test gets an uncounted warm-up; a decoder that fails to start gets one retry** | Ashwin included both (items 5 and 6 of the patch plan) |
@@ -114,6 +117,8 @@ Why the app is the way it is. Read this before changing behaviour, so settled qu
 25. **One-connection plans need the old stream closed, not just replaced.** Swapping the media item left a kept-alive socket in the OkHttp pool that the provider could still count (HTTP 458). Stop the player and evict idle connections before opening the next stream.
 26. **Measure what you mean.** A timing that includes no-op cases (same channel, retries) makes the average look better than reality. Exclude them and log them separately.
 29. **Time against the right event.** A first-frame callback can come from the stream you are leaving. Only count it after the new stream was actually opened (the 0.1 s "switches" in the 3.1 log).
+31. **Test video on every Android version you ship to.** A SurfaceView inside a scaled, clipped Compose card works on Android 12+ (the dongle) and is black on Android 11 (SHIELD). Video in anything that animates or clips uses a TextureView.
+32. **A failed fetch must end the "Loading…" text.** The movie page swallowed the error and showed "Loading details…" for ever. Return the failure and say why.
 30. **An "only once" guard can hide a restart.** `AppLog.init` returned early when Android reopened the app in the same process, so the log showed channels loading with no "App started". Log the restart instead of skipping.
 20. **On TV, never rely on the default ▲/▼ focus search across non-focusable rows in a lazy list.** Headings between rows, and rows that aren't composed yet, make it jump to a far cell, a header pill or another row (the 2.5 guide bug). Scroll to the target first, then request focus on it (`ListNav`).
 

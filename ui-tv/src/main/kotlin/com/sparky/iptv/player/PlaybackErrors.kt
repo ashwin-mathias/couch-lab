@@ -18,7 +18,8 @@ object PlaybackErrors {
     val CONNECTION_RETRY_MS = longArrayOf(3_000, 6_000, 10_000)
 
     /** Errors where trying the other stream format can't help (login or connection limits). */
-    fun isAccountProblem(e: PError): Boolean = httpCode(e) in setOf(401, 403, 429, 458, 509)
+    fun isAccountProblem(e: PError): Boolean =
+        httpCode(e) in setOf(401, 403, 429, 458, 509) || e.kind == PError.Kind.NO_SERVER
 
     /**
      * A message for the screen, e.g. "Provider refused access (403): check your subscription is active".
@@ -37,6 +38,8 @@ object PlaybackErrors {
                 "Provider's server had a problem ($code): try again in a minute"
             code != null ->
                 "Provider returned an error ($code)"
+            e.kind == PError.Kind.NO_SERVER ->
+                com.sparky.iptv.data.NetErrors.unknownHostMessage(e.host.orEmpty())
             e.kind == PError.Kind.TIMEOUT ->
                 "Provider didn't respond in time: check your internet connection"
             e.kind == PError.Kind.CONNECTION ->
@@ -49,5 +52,6 @@ object PlaybackErrors {
 
     /** One log line with the code, e.g. "HTTP 509 · ERROR_CODE_IO_BAD_HTTP_STATUS". */
     fun logDetail(e: PError): String =
-        (httpCode(e)?.let { "HTTP $it · " } ?: "") + e.errorCodeName
+        (httpCode(e)?.let { "HTTP $it · " } ?: "") + e.errorCodeName +
+            (if (e.kind == PError.Kind.NO_SERVER) " · server name not found" + (e.host?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "") else "")
 }

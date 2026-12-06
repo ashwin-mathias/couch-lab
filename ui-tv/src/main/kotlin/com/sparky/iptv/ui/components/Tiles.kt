@@ -79,13 +79,13 @@ fun ChannelTile(
                 var playing by remember(ch.id) { mutableStateOf(false) }
                 LaunchedEffect(ch.id) {
                     delay(1000)
-                    PlayerHolder.play(ch.url)
+                    vm.playPreview(ch.url, "a tile")
                     playing = true
                 }
                 DisposableEffect(ch.id) {
                     onDispose { if (!vm.liveHandoff) PlayerHolder.stop() }
                 }
-                if (playing) PlayerSurface(Modifier.fillMaxSize())
+                if (playing) PlayerSurface(Modifier.fillMaxSize(), inTile = true)
             }
             Row(Modifier.align(Alignment.TopStart).padding(8.u), verticalAlignment = Alignment.CenterVertically) {
                 T(ch.num.toString(), size = 11, weight = FontWeight.SemiBold, color = C.Dim)

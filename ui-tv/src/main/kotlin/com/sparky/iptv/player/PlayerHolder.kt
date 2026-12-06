@@ -19,8 +19,15 @@ object TrackType {
 }
 
 /** A playback error without the player library's types (3.1). */
-class PError(val httpCode: Int?, val errorCodeName: String, val kind: Kind) : Exception(errorCodeName) {
-    enum class Kind { HTTP, TIMEOUT, CONNECTION, DAMAGED, BEHIND_LIVE, OTHER }
+class PError(
+    val httpCode: Int?,
+    val errorCodeName: String,
+    val kind: Kind,
+    /** For [Kind.NO_SERVER] (3.1.2): the server name that couldn't be found. */
+    val host: String? = null,
+) : Exception(errorCodeName) {
+    /** [NO_SERVER] (3.1.2): the server's name can't be found (DNS), usually a changed provider address. */
+    enum class Kind { HTTP, TIMEOUT, CONNECTION, NO_SERVER, DAMAGED, BEHIND_LIVE, OTHER }
     val behindLiveWindow get() = kind == Kind.BEHIND_LIVE
 }
 
