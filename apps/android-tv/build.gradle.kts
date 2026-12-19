@@ -12,6 +12,8 @@ val appVersion = "3.2"
 android {
     namespace = "com.sparky.iptv"
     compileSdk = 34
+    // 3.2: the NDK that strips the FFmpeg decoder's native library (set by CI; AGP's default NDK isn't on the runner).
+    System.getenv("ANDROID_NDK_VERSION")?.takeIf { it.isNotBlank() }?.let { ndkVersion = it }
 
     defaultConfig {
         applicationId = "com.sparky.iptv"

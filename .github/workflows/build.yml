@@ -76,6 +76,7 @@ jobs:
           # 3.2: say whether the FFmpeg decoder made it in.
           if unzip -l sparky-iptv.apk | grep -q libffmpegJNI.so; then echo "FFmpeg audio decoder: included"; else echo "::warning::FFmpeg audio decoder: not included"; fi
           ls -la sparky-iptv.apk
+          unzip -lv sparky-iptv.apk | sort -k1 -n -r | head -8
 
       - uses: actions/upload-artifact@v4
         with:
