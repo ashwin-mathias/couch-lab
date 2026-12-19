@@ -202,6 +202,25 @@ Tick each box. Note the build number at the top of the run.
 - [ ] W11. Microsoft Store: `sparky-iptv-windows-x64.msix` uploads to Partner Center without package errors.
 - [ ] W12. The GitHub build's desktop smoke test passes (the app starts and libVLC loads).
 
+## P. Providers, copying favorites, audio and picture-in-picture (3.2) — SHIELD, Google TV dongle, ASHWIN-PC
+- [ ] P1 Upgrade from 3.1.2: favorites, folders, resume points, regions, subtitle style all still there; Settings → Providers shows one provider ("Watching now"); log "Providers: your login and its data are now provider 1 (…)".
+- [ ] P2 Add provider: Setup says "Add a provider"; phone form "Provider name"; after the login the new provider loads with no favorites; then "Copy favorites from …" opens once movies and series have loaded.
+- [ ] P3 Copy favorites: the summary counts look right; OK on a suggestion steps through options then Skip; **Copy · add** keeps your order and folders; Replace clears first; toast "Copied N favorites from …"; nothing changes on the old provider.
+- [ ] P4 Switch both ways from Providers: each keeps its own favorites, recents and regions; the second switch opens its saved list in a few seconds; playback stopped while switching (log "Providers: switched from A to B").
+- [ ] P5 Rename a provider (name rules: empty, over 30, duplicate); Remove an inactive one needs two presses; the active one can't be removed.
+- [ ] P6 Server addresses: QR page shows the main address; add a backup; "Saved. The TV uses the new addresses now."
+- [ ] P7 Main address wrong, backup right (set the wrong one as main from the phone): Loading switches to the backup by itself (toast "Using your backup server address", log "using backup 1"); Settings shows the backup as the main address now.
+- [ ] P8 All addresses wrong: Loading error shows **Edit server**; fixing it from the phone and Try again loads.
+- [ ] P9 SHIELD + receiver: a Dolby Digital Plus movie shows "· passthrough" on its audio track and the receiver shows Dolby; a DTS title shows passthrough and DTS on the receiver. Diagnostics lists what HDMI accepts.
+- [ ] P10 Google TV dongle: a DTS title plays with sound ("decoded (FFmpeg)"); Diagnostics says "Software decoder (FFmpeg): included".
+- [ ] P11 Audio output → Always decode: the receiver shows PCM; back to Automatic restores passthrough on the next title.
+- [ ] P12 Audio delay ±: lip sync moves at once and is remembered after a restart (TV and Windows with Bluetooth headphones).
+- [ ] P13 Home during live TV → small window, channel keeps playing; open Sparky → full screen without restart; close the window → stream stops (log "PiP: closed"). Same for a movie.
+- [ ] P14 Picture-in-picture on Home → Off: Home pauses as before. Audio & subtitles → Picture-in-picture works from the panel.
+- [ ] P15 Sleep timer ends playback while in the small window.
+- [ ] P16 Windows mini player: P (or the panel's Mini player) shrinks to the bottom right, stays on top, moves and resizes; Enter / P / double-click returns without restarting; Esc stops playback.
+- [ ] P17 Startup and channel switch times no worse than 3.1.2 (log).
+
 ## L12. Startup, switch timing and log (3.1.1)
 - [ ] L12a. Three first-of-the-day starts: "Startup: Home in X s" is 5 s or less each time; movies and series follow a few seconds later.
 - [ ] L12b. Switch 20 channels: each line reads "Channel switch: X s (stream … · connect … · first byte … · first frame …)"; any over 4 s shows where the time went. Diagnostics shows "Slow switches (over 4 s): n of last 20".
@@ -306,4 +325,5 @@ Tick each box. Note the build number at the top of the run.
 | R32 | 3.1 | "Decoder init failed" on NEWSMAX (4 Nov, once) ended playback with no retry | Hard to reproduce; the log shows "decoder didn't start … retrying" if it happens again |
 | R33 | 2.1 | Home tile preview black with sound on the SHIELD (Android 11); fine on the Google TV dongle (6 Dec) | L13a, L13b |
 | R34 | 2.5 | Provider address gone: "UnknownHostException" in the log and "Loading details…" for ever on the movie page (6 Dec) | L13f |
+| R35 | 3.1.2 | A changed provider address left no way to recover but re-entering the whole login (6 Dec) | P7, P8 |
 | R15 | 2.4 | Vague "This channel isn't playing right now." with no reason | Play on 2 devices: the message names the code (509) and the fix |

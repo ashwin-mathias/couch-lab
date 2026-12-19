@@ -25,6 +25,9 @@ How the app is built: the stack, the code layout, the data, storage, and the rel
 | Gson (streaming `JsonReader` only, in core since 3.0) | 2.11.0 |
 | org.json (core: `compileOnly`; Android supplies it) | 20240303 |
 | Kotlin JVM plugin (core, since 3.0) | 2.0.20 |
+| (3.2) Android library plugin (`apps/ffmpeg-decoder`) | 8.5.2 |
+| (3.2) media3 `decoder_ffmpeg` extension, built from source at tag 1.4.1 (+ `media3-decoder` 1.4.1) | 1.4.1 |
+| (3.2) FFmpeg (LGPL build, audio decoders only), branch | release/6.0 |
 
 - Compiler flags: `-opt-in=androidx.tv.material3.ExperimentalTvMaterial3Api` and `-opt-in=androidx.compose.foundation.ExperimentalFoundationApi`.
 
@@ -55,6 +58,7 @@ How the app is built: the stack, the code layout, the data, storage, and the rel
   - `configChanges` covers keyboard, keyboardHidden, navigation, orientation, screenLayout, screenSize, smallestScreenSize and uiMode.
   - `windowSoftInputMode=adjustNothing`.
   - Intent filter: `MAIN` + `LAUNCHER` + **`LEANBACK_LAUNCHER`**.
+  - (3.2) `supportsPictureInPicture=true`, `resizeableActivity=true`.
 - FileProvider: authority `${applicationId}.files`, path `cache-path updates/`.
 
 ## 3. Code layout (`com.sparky.iptv`)
@@ -70,6 +74,12 @@ apps/android-tv/      the Google TV app: MainActivity, platform/, player/ExoEngi
                       (applicationId com.sparky.iptv and the signing key are unchanged)
 apps/desktop/         Windows and Mac: desktop/Main, DesktopPlatform (FileStore, DPAPI, Keychain), Vlc (binding +
                       VlcEngine), ui/components/DesktopComponents, ui/platform/DesktopHooks, packaging/
+apps/ffmpeg-decoder/  (3.2) Android library: media3's decoder_ffmpeg Java + JNI from third_party/ (fetched and built
+                      by tools/ffmpeg/build.sh in CI); included only when third_party/media exists
+tools/ffmpeg/         (3.2) build.sh: sparse-clones androidx/media 1.4.1 (libraries/decoder_ffmpeg) and FFmpeg
+                      release/6.0, runs media3's build_ffmpeg.sh (API 21; decoders ac3 eac3 dca mlp truehd aac mp3
+                      opus flac vorbis alac pcm_mulaw pcm_alaw). On any error it deletes third_party/media, so the
+                      app builds without the decoder
 docs/                 these documents
 ```
 - Planned (DECISIONS 3.0/3.1): `ui-touch/` and `apps/ios/` (iPhone + iPad, 3.2), when `ui-tv/` and `core/` become Kotlin Multiplatform modules.
@@ -101,6 +111,9 @@ data/                    (core module since 3.0)
   Prefs.kt               all settings, on a KeyValueStore (Android: SharedPreferences "sparky")
   Http.kt                (2.8) one OkHttp base client; Repository and PlayerHolder derive theirs with newBuilder()
                          (shared connection pool and threads)
+  Providers.kt           (3.2) ProviderEntry, Providers (list, migrate, archive/activate/startEmpty/removeArchived,
+                         archived() for copying favorites), FavName
+  FavMatch.kt            (3.2) clean(), region(), quality(), similarity(), match(): guide id → cleaned name → close name
   Favorites.kt           (2.7) FavFolder + Favs: order/folder JSON, normalize, merge (reorder a filtered view), moveBy, name checks
   Backup.kt              (2.7) backup file format v1: create, read (checks + decrypt), apply (one commit), PBKDF2 + AES-GCM
   SecretBox.kt           the saved login through the app's SecretStore; one-time tokens for the phone pages
@@ -129,6 +142,8 @@ ui/
   App.kt                 theme, screen switch, Home shell, NavRail, toast
   UiModels.kt            (2.8, moved from AppViewModel.kt) Screen, PlayRequest, VodItem, GroupItem, LiveIndex, MoveSession,
                          FavMenuRequest and the group / list constants
+  ProviderFeatures.kt    (3.2) providers: switch, add (commitAdd), rename, remove, server addresses and failover
+                         (tryBackupServer), copying favorites (CarryState, choices, applyCarry)
   PhoneFeatures.kt       (2.8, moved from AppViewModel) backup, restore and favorites-folder phone pages; restore logic
                          shared with setup; reconcileRestore
   AppViewModel.kt        all state + actions (see §5)
@@ -260,7 +275,21 @@ res/     drawable/*.xml icons, drawable-nodpi/{logo,avatar}.webp + sparky.jpg, d
 | `fav_order` | (2.7) JSON array of all favourite keys in your order. Missing = before 2.7 (set from the provider's order once the library is loaded) |
 | `fav_folders` | (2.7) JSON `[{id, name, keys:[live:…]}]`; array order = folder order, `keys` order = order inside. Ids `f1`, `f2`… are local and stable |
 | `regions_closed` | (2.7) string set of region codes whose heading is closed (default empty = all open) |
+| `providers` | (3.2) JSON `[{id, name, host}]`, ids `p1`, `p2`… Shared |
+| `provider_active` | (3.2) id of the active provider. Shared |
+| `prov_data:<id>` | (3.2) an inactive provider's keys: JSON `{key: {t: s|i|l|b|set, v}}` plus `fav_names` `{key: {n: name, e: guide id}}`. Its files are in `filesDir/prov_<id>/` |
+| `server_alts` | (3.2) JSON array of up to 2 backup server addresses. Per provider |
+| `carry_offer` | (3.2) source provider id: offer Copy favorites once this provider's library has loaded. Per provider |
+| `audio_output` | (3.2) `auto` (default) or `decode`. Shared |
+| `audio_delay_ms` | (3.2) int −500…500 (positive = sound later). Shared, per device |
+| `pip_on_home` | (3.2) bool, default true. Shared |
 | `restore_pending` | (2.7) JSON `{names:{key:name}, total}` after a restore, until favourites are matched by name against the full library; then removed |
+
+### 6.0 Providers (3.2)
+- **Per-provider keys** (`Providers.PER_PROVIDER_KEYS` + prefixes `pos:`, `slast:`, `trk:`, `tiles:`): `playlist_enc`, `playlist`, `account`, `catchup_format`, `live_format`, `live_format_choice`, `pause_nocatchup_max`, `favorites`, `recents`, `my_regions`, `regions_prompted`, `trk_order`, `last_refresh`, `catchup_scanned`, `last_channel`, `fav_order`, `fav_folders`, `regions_closed`, `restore_pending`, `server_alts`, `carry_offer`. Everything else is shared.
+- The **active** provider uses the normal keys and files, so every other class (Prefs, Backup, Repository) is unchanged. **Switching** = `archiveActive` (all per-provider keys → one `prov_data:<id>` value in one `commit()`, `snap_*`/`cache_*` files → `prov_<id>/`) then `activate` (the reverse), then `Prefs.invalidate()`, `StreamUrls.set`, `applyCatchupSettings`, `reloadFromPrefs`, `Loading`. `vm.cancelLoads()` cancels the load and background update jobs first, so an old provider's list can't arrive after the switch.
+- Adding: `archiveActive`, new entry, `startEmpty` (clears per-provider keys), then the login is saved as usual. Backups (6.1) contain only the active provider.
+- Failover: `ProviderFeatures.tryBackupServer()` checks each address in `server_alts` with `repo.validate`; the first that answers becomes `playlist.url`, the old main is appended to `server_alts`. Throttled to once a minute; `AppViewModel.load` tries it once per loading attempt (`loadFailoverTried`) for unknown host / connection refused (`isServerDown`); `refreshInBackground` and the live player (`PError.Kind.NO_SERVER`) also call it.
 
 ### 6.1 Backup file (2.7, format `sparky-backup` v1)
 ```
@@ -337,6 +366,17 @@ Lists that mix focusable rows with non-focusable headings (guide grid, Live TV c
 - **No effect may move focus because data changed.** The channel list used to run `LaunchedEffect(channels) { requestFocus() }`; since focusing a group changes the channels, it pulled focus out of the Groups pane. Now only explicit actions move focus: opening Live TV, ▶ / OK on a group, ◀ from a channel.
 - The channel pane follows the focused group after 300 ms without a key, and is keyed by group so each group opens at its own start position.
 
+### Audio (3.2)
+- `ExoEngine` builds the player with `Renderers` (a `DefaultRenderersFactory` with `EXTENSION_RENDERER_MODE_ON`, so `FfmpegAudioRenderer` is found by reflection and used only after the platform renderers) and wraps the default audio sink in `DelaySink` (`ForwardingAudioSink`): `getCurrentPositionUs` + `audioDelayMs`·1000 (video follows that clock), and with Always decode `supportsFormat`/`getFormatSupport` refuse AC3/E-AC3/DTS/TrueHD/AC-4 so the renderer decodes them. `ExoEngine.audioOutput` is read when a player is made (a change releases the player); `audioDelayMs` is read on every clock tick.
+- `AudioWatch` (an `AnalyticsListener`) notes the input format and decoder name: a name containing "raw" = passthrough, "ffmpeg" = FFmpeg, else decoded. Logs on change; `currentAudio` feeds track labels and Diagnostics.
+- Diagnostics reads `AudioCapabilities.getCapabilities(context)` (HDMI formats, channel count) and `FfmpegLibrary.isAvailable()` by reflection.
+- Desktop: `libvlc_audio_set_delay` (µs) after each `play` and on change; no passthrough option.
+
+### Picture-in-picture and mini player (3.2)
+- Android: `MainActivity.onUserLeaveHint` → `enterPictureInPictureMode(16:9)` when a `Screen.Player` is on top, a stream is open and `pip_on_home` is on. `onPictureInPictureModeChanged` sets `vm.inPip`; when PiP ends, a following `onStop` means the window was closed → `PlayerHolder.release()`, pop the player. `AppPlatform.enterPip()` (player menu) calls the same.
+- Both players draw only `PlayerSurface` while `vm.inPip` (`return@Box` after the surface).
+- Desktop: `Main.kt` keeps `mini` state: saves size/position/placement, sets 480×300 floating at the bottom right of `maximumWindowBounds`, `alwaysOnTop = mini`, and sets `vm.inPip`. `DesktopPlatform.miniPlayer` is how the menu reaches it.
+
 ## 8. Logging and privacy
 - `AppLog.setSecrets(pass, user)` is called before any network call. Every line passes through `redact`, which replaces each secret with `•••`.
 - `AppLog.e(msg, t)` drops cancellations: `CancellationException`, `InterruptedIOException` (but not `SocketTimeoutException`), or an `IOException` "canceled" / "socket closed", anywhere in the cause chain. The same check guards warnings for background guide loads.
@@ -351,9 +391,11 @@ Lists that mix focusable rows with non-focusable headings (guide grid, Live TV c
 
 - **GitHub Actions** (`.github/workflows/build.yml`) runs on every push to `main` (doc-only pushes are ignored) and on manual dispatch:
   1. Checkout, then setup-java temurin 17, then setup-gradle, then restore the signing key from secrets.
-  0. (3.1) Jobs: **android** (below), **windows** (bundle libVLC, `createDistributable`, portable ZIP, MSIX with `makeappx` from `packaging/windows/AppxManifest.xml` with `@VERSION@` filled in, and its Assets), **mac** (macos-14: bundle libVLC, `createDistributable`, `codesign --force --deep --sign -`, DMG with an Applications link), **smoke** (Linux: starts the app under Xvfb and plays an ffmpeg test video with `SPARKY_DEMO_VIDEO`; fails if it doesn't start or libVLC doesn't load), and **release** (needs android; attaches whichever desktop files were built).
+  0. (3.1) Jobs: **android** (below), **windows** (bundle libVLC, `createDistributable`, portable ZIP, MSIX with `makeappx` from `packaging/windows/AppxManifest.xml` with `@VERSION@` filled in, and its Assets), **mac** (macos-15 since 3.1.1: bundle libVLC, `createDistributable`, `codesign --force --deep --sign -`, DMG with an Applications link), **smoke** (Linux: starts the app under Xvfb and plays an ffmpeg test video with `SPARKY_DEMO_VIDEO`; fails if it doesn't start or libVLC doesn't load), and **release** (needs android; attaches whichever desktop files were built).
+  1a. (3.2) android: cache `third_party/ffmpeg` (key: FFmpeg 6.0 + media3 1.4.1 + hash of `tools/ffmpeg/build.sh`), then `tools/ffmpeg/build.sh` with the runner's newest NDK (`ANDROID_NDK_LATEST_HOME`; its folder name goes to `ANDROID_NDK_VERSION` for the module's `ndkVersion`). The step may fail without failing the build; the APK step then warns "FFmpeg audio decoder: not included".
   2. `./gradlew --no-daemon :core:test :apps:android-tv:assembleRelease` (3.0: the core tests run first; the APK is `apps/android-tv/build/outputs/apk/release/android-tv-release.apk`, named after the module). On failure, the `e: `, "What went wrong" and failed-test lines are re-emitted as `::error::` annotations, because raw logs can't be downloaded without auth.
   3. Copy to `sparky-iptv.apk` and write `sparky-iptv.apk.sha256`; the release job publishes them with `sparky-iptv-windows-x64.zip`, `sparky-iptv-windows-x64.msix` and `sparky-iptv-mac-arm64.dmg` in a GitHub release `build-<run_number>` marked latest. The TV's updater only takes the `.apk`.
+- (3.2) A manual run (`workflow_dispatch`) publishes a release only with the input **release = true**; otherwise it's a build check. Pushes to `main` publish as before. Work in progress is pushed with `[skip ci]` and checked with a manual run, so no temporary branches are needed.
 - `versionCode = GITHUB_RUN_NUMBER`; `versionName = "<appVersion> (build N)"`. The release is signed with the key from the GitHub Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (debug builds too), so each build installs over the last. The workflow decodes the key to `$RUNNER_TEMP/release.jks` and passes `KEYSTORE_PATH` and the passwords to Gradle as environment variables. Without the secrets the build fails with an `::error::` annotation. Keep an offline backup of the keystore: if it is lost, every device needs an uninstall and reinstall.
 - **Install**: the Downloader app, code **6976634** → `https://github.com/ashwin-mathias/couch-lab/releases/latest/download/sparky-iptv.apk`. After that, use in-app updates.
 - **Release checklist**: bump `appVersion`; add a `changelog.json` entry (newest first, `{version, date YYYY-MM-DD, title, notes[]}`); update README controls if keys changed; update docs/ if behaviour changed; commit; push; watch the build; if it fails, read the annotations with `gh api repos/.../check-runs/<id>/annotations`.

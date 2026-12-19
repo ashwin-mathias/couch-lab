@@ -266,7 +266,11 @@ class ProviderFeatures(private val vm: AppViewModel) {
         val src = vm.prefs.carryOffer ?: return
         vm.prefs.carryOffer = null
         if (list.none { it.id == src } || vm.library.isEmpty) return
-        vm.push(Screen.CarryOver(src))
+        // After the first load, Loading is replaced by Home just after this call: open it once that's done.
+        vm.viewModelScope.launch {
+            kotlinx.coroutines.delay(400)
+            if (vm.current != Screen.Loading && vm.current != Screen.Setup) vm.push(Screen.CarryOver(src))
+        }
     }
 
     fun prepareCarry(sourceId: String) {

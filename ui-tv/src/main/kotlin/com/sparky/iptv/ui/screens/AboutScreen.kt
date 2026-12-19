@@ -100,6 +100,9 @@ private val credits = listOf(
     "NanoHTTPD — BSD 3-Clause",
     "ZXing — Apache 2.0",
     "Inter typeface — SIL Open Font License",
+    // 3.2: the Android TV app's audio decoder; LGPL asks for the licence and where the source is.
+    "FFmpeg (audio decoders, Android TV) — LGPL 2.1+ · source: ffmpeg.org, built by tools/ffmpeg in github.com/ashwin-mathias/couch-lab",
+    "libVLC (Windows and Mac) — LGPL 2.1+ · videolan.org",
 )
 
 @Composable

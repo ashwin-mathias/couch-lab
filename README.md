@@ -48,6 +48,7 @@ To update, repeat step 4. The code always points to the newest build. Your login
 | M | Audio & subtitles |
 | L | Last channel |
 | F11 | Full screen on / off |
+| P | Mini player on / off, during playback (3.2) |
 | Mouse | Hover to move focus, click to select, press and hold for the long press |
 
 ## Remote controls
@@ -63,7 +64,8 @@ To update, repeat step 4. The code always points to the newest build. Your login
 | Full-screen live TV | OK | Pause / play (catch-up channels resume from where you paused) |
 | Full-screen live TV or movie | OK after "Your plan allows one stream" | Try again (Back leaves) |
 | Full-screen live TV | ◀ or Back | Back to the page you came from |
-| Full-screen live TV | ▶ | Audio & subtitles |
+| Full-screen live TV | ▶ | Audio & subtitles (3.2: also Picture-in-picture) |
+| Full-screen video | Home | Picture-in-picture, if on in Settings (3.2) |
 | Full-screen live TV | Hold OK | Add a favorite; on a favorite: menu with Folders… · Remove |
 | Live TV, paused or behind live | ◀ / ▶ | Rewind / forward (hold to go faster) |
 | Live TV, paused or behind live | ▼ | Buttons: Start of show, Go live, Audio & subtitles, Sleep |

@@ -8,6 +8,17 @@ Why the app is the way it is. Read this before changing behaviour, so settled qu
 
 | Version | Decision | Reason |
 |---|---|---|
+| 3.2 | **Release 3.2 = switching providers, copying favorites, Dolby/DTS audio, picture-in-picture**, for Android TV and Windows | The subscription ends in December 2026 and the provider may change. Ashwin chose the scope and "focus on android tv and windows builds for now" (19 Dec); the Mac build still ships, untested; iPhone/iPad moves later |
+| 3.2 | **No M3U provider work** | All candidate providers use Xtream logins (Ashwin, 19 Dec) |
+| 3.2 | **Up to 5 providers; each keeps its own favorites, folders, history, regions, formats and saved list; subtitle style, audio and sleep timer are shared** | Agreed recommendation. Channel ids differ between providers, so anything keyed by them must stay with its provider |
+| 3.2 | **Providers are swapped in storage (archive/activate), not stored under prefixed keys** | Differs from the draft (prefixed keys): keeping the active provider in the usual keys left Prefs, Backup and the Repository unchanged and made the upgrade a no-op |
+| 3.2 | **The existing login becomes provider 1, named after its login name or server** | The draft named it "Primestelly"; a provider name in the code would show for anyone else. Rename is one step in Providers |
+| 3.2 | **Copy favorites: guide id, then cleaned-up name, then suggestions you confirm; OK cycles the options on the review screen (no search box)** | Agreed matching; cycling up to 5 close names avoids typing with the remote. Movie resume points move with title matches (agreed); episodes can't be matched without each series' details |
+| 3.2 | **Backup server addresses (2), tried automatically when the main one can't be found** | The 6 Dec log: the provider's address stopped resolving. The address that works becomes the main one |
+| 3.2 | **Our own LGPL FFmpeg build in CI, not Jellyfin's prebuilt decoder** | Ashwin first chose the prebuilt one; it's GPL-3.0 and built for media3 1.9 (the app is on 1.4.1). He then agreed the recommendation ("agree all", 19 Dec): keeps the repo MIT and the player unchanged. LGPL needs the FFmpeg licence and source offer in About (see `about.json`) |
+| 3.2 | **Audio output: Automatic (passthrough) or Always decode; audio delay −500…+500 ms** | Agreed. Windows plays through speakers or Bluetooth headphones (Ashwin), so Windows gets the delay but no passthrough option |
+| 3.2 | **Picture-in-picture on Home, on by default (Android); Windows mini player from the menu or P; minimising just minimises** | Agreed recommendations |
+| 3.2 | **Failover and refresh-rate matching wait for 3.3** | Agreed: failover is better tested against the new provider |
 | 3.1.2 | **Tile previews use a TextureView; full screen and the preview pane keep the SurfaceView** | The tile grows and clips when highlighted, which a SurfaceView can't follow on Android 11 (SHIELD). TextureView costs a little GPU and shows HDR as SDR, which doesn't matter at tile size. Ashwin agreed (6 Dec) |
 | 3.1.2 | **A server name that can't be found gets its own message pointing to Change login**, and no format fallback | Providers change addresses; "check your internet connection" sent you the wrong way |
 | 3.1.2 | **Previews log their own line, outside the switch average** | A preview problem left no trace in the log; mixing previews in would change what the switch average means |
@@ -122,8 +133,13 @@ Why the app is the way it is. Read this before changing behaviour, so settled qu
 30. **An "only once" guard can hide a restart.** `AppLog.init` returned early when Android reopened the app in the same process, so the log showed channels loading with no "App started". Log the restart instead of skipping.
 20. **On TV, never rely on the default ▲/▼ focus search across non-focusable rows in a lazy list.** Headings between rows, and rows that aren't composed yet, make it jump to a far cell, a header pill or another row (the 2.5 guide bug). Scroll to the target first, then request focus on it (`ListNav`).
 
+33. **Kotlin 2.0 doesn't allow `continue` inside a lambda** (`?.let { …; continue }`), even an inline one. Use plain `if`/`when` in loops.
+34. **Swapping stored data needs every in-flight job cancelled first.** A background load finishing after a provider switch would show the old provider's list under the new one's name (`cancelLoads()` before archiving).
+
 ## Known limitations (accepted)
 - The EPG comes only from `get_short_epg` (12 entries per channel, fetched lazily). There's no XMLTV.
 - The M3U playlist type has no EPG, movies or series.
+- (3.2) Copying favorites can't move episode resume points or "last episode" marks; folders hold channels only.
+- (3.2) Desktop track names come from VLC (no format or passthrough label).
 - The LinkedIn URL in `assets/about.json` is empty until Ashwin provides it.
 - Search matches raw names only (no fuzzy matching).

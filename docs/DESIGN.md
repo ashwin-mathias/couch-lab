@@ -326,12 +326,21 @@ Since 2.8 the PNGs are stored as **lossless WebP** (identical pixels, about a th
 - **Back up / Restore**: padding 112 × 64, like Setup: the title 40 Bold, the text 18 Muted (max 560 wide), numbered steps (number 14 Bold Dim in a 30 slot, text 17), the hint 14 Dim. Then an 80 gap and the QR column.
 - **QR column** (max 420 wide, spacing 16): a Label, the QR 260 on a `Text` tile (radius 18, padding 20), the text 15 Muted, and the hint 13 Dim.
 
+### 8.17a Providers, Server addresses, Copy favorites (3.2)
+- **Providers**: padding 112 / 64; left column 620 wide: title 40 Bold, text 16 Muted (max 3 lines, line height 1.5), provider rows 68 high on `C.Panel` (name 18 SemiBold; host 13 Dim below; right label 14 SemiBold: "Watching now" in `C.Ok`, else "Switch" in Dim), 10 between rows; then `MenuRow`s (48). Right column from 72 down: "HOW IT WORKS" label and three 15 Text2 paragraphs.
+- Provider menu and Rename: the same panel as the favourite menu (460 wide, `C.Panel`, 18 radius, 1 px `C.Line` border, 22 padding); Rename uses `NameField` ("Provider name") and two `PillButton`s; errors 14 Accent.
+- **Server addresses**: the Back up screen layout (text left, `PhoneQr` right); addresses as label 120 wide (15 Dim) + host (15 Text2).
+- **Copy favorites**: padding 112 / 56; title 36 Bold; source row 520 × 48 ("From" 15 Dim + "◀ Name ▶" 16 SemiBold); summary 18 Text2; note 15 Dim; three `PillButton`s (the first primary); then the "CHECK THESE…" label and rows 56 high on `C.Panel`: type 80 wide 13 Dim, old name 16 SemiBold (weight 1), "→" 16 Dim, the choice 16 Text2 right-aligned (weight 1; "Skip" in Dim).
+- Settings gained Providers, Copy favorites from…, Audio output, Audio delay and Picture-in-picture rows (same 48 px row); the column scrolls.
+
 ## 8.18 Windows and Mac (3.1)
 - The TV layout is drawn at its 960 × 540 design size and scaled to the window, letterboxed to 16:9 on black. Every size in this document holds.
 - Components without androidx.tv Material, matching the TV: a focused **FocusItem** fills with its focused colour (default `Text`) and scales by its `scale`; a focused **FocusCard** gets a 3-unit `Text` outline and scales to 1.06. Text uses the same Inter files and sizes.
 - The mouse moves focus on hover, so the look is the same as with the keyboard.
 - Window icon: `logo.webp`. Windows tiles and Store logo: `apps/desktop/packaging/windows/Assets` (44, 50, 150, 256 px squares and a 310 × 150 wide tile), made from `ic_launcher`. Windows `.ico` and Mac `.icns` in `apps/desktop/packaging/`.
 - The subtitle preview shows the chosen colours and size in the app's own text, since VLC draws the real subtitles.
+
+- (3.2) **Mini player**: 480 × 300 window, 24 from the bottom-right of the usable screen area, always on top, title bar kept (so it can be moved and resized); the video fills it, letterboxed as usual.
 
 ## 9. Phone web pages (setup and diagnostics)
 

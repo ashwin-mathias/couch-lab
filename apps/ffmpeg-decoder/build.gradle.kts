@@ -6,7 +6,7 @@ plugins {
     id("com.android.library")
 }
 
-val ext = rootProject.file("third_party/media/libraries/decoder_ffmpeg/src/main")
+val extDir = rootProject.file("third_party/media/libraries/decoder_ffmpeg/src/main")
 
 android {
     namespace = "androidx.media3.decoder.ffmpeg"
@@ -21,11 +21,11 @@ android {
     }
     sourceSets {
         getByName("main") {
-            java.srcDir(File(ext, "java"))
+            java.srcDir(File(extDir, "java"))
         }
     }
     externalNativeBuild {
-        cmake { path = File(ext, "jni/CMakeLists.txt") }
+        cmake { path = File(extDir, "jni/CMakeLists.txt") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

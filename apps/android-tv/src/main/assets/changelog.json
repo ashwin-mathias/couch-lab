@@ -1,5 +1,17 @@
 [
   {
+    "version": "3.2",
+    "date": "2026-12-19",
+    "title": "Several providers, Dolby and DTS sound, picture-in-picture",
+    "notes": [
+      "Save up to 5 providers in Settings → Providers and switch between them. Each keeps its own favorites, folders and watch history.",
+      "When you add a provider, Sparky offers to copy your favorites, matching channels by guide and name. You check the uncertain ones.",
+      "Add backup server addresses for your provider: if the main address stops working, Sparky switches to a backup by itself.",
+      "Dolby Digital, Dolby Digital Plus (Atmos) and DTS go to your receiver untouched when it supports them, and DTS now plays on TVs that can't decode it. New settings: Audio output and Audio delay.",
+      "Press Home while watching to keep the video playing in a small window. On Windows, press P for the mini player."
+    ]
+  },
+  {
     "version": "3.1.2",
     "date": "2026-12-06",
     "title": "Home previews on the SHIELD, and clearer errors",

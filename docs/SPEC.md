@@ -1,6 +1,6 @@
 # Sparky IPTV — Product specification
 
-Version described: **3.1.2** (December 2026). 3.1 adds the Windows and Mac app (§21); 3.1.1 tunes startup, channel switch timing and the log; 3.1.2 fixes Home tile previews on Android 11 and explains a provider address that no longer works. This file says **what the app does**. How it looks is in [DESIGN.md](DESIGN.md), how it's built in [ARCHITECTURE.md](ARCHITECTURE.md), and how to prove it works in [ACCEPTANCE.md](ACCEPTANCE.md).
+Version described: **3.2** (December 2026). 3.1 adds the Windows and Mac app (§21); 3.1.1 tunes startup, channel switch timing and the log; 3.1.2 fixes Home tile previews on Android 11 and explains a provider address that no longer works; 3.2 adds saved providers with backup server addresses, copying favorites between providers, audio output (passthrough, software decoding, audio delay) and picture-in-picture / the mini player (§22). This file says **what the app does**. How it looks is in [DESIGN.md](DESIGN.md), how it's built in [ARCHITECTURE.md](ARCHITECTURE.md), and how to prove it works in [ACCEPTANCE.md](ACCEPTANCE.md).
 
 Words used: in quoted on-screen text, `␣` marks a space that must be kept (hint lines use three spaces around each `·`; meta lines join with `   ·   `). **must** = required; **should** = strong default. "OK" = the remote's centre button. ◀ ▶ ▲ ▼ = D-pad. "Hold OK" = press longer than 600 ms.
 
@@ -417,13 +417,18 @@ The player screen always holds focus and handles every key itself. The stock Exo
     - **Subtitle style** · the current style, e.g. "Medium · White · Drop shadow · Semi-transparent box". Opens §14.1.
     - **Sleep timer default** · "90 min". ◀ ▶ change it (30 / 60 / 90); OK steps 30 → 60 → 90 → 30. Stored as `sleep_default`.
     - **Live format** (2.9) · "Automatic (m3u8)", "ts" or "m3u8". ◀ ▶ change it; OK steps Automatic → ts → m3u8 → Automatic. Stored as `live_format_choice`. Takes effect on the next channel, without restarting. Automatic uses the provider's format (`live_format`).
+    - **Audio output** (3.2, Android only) · "Automatic (passthrough)" or "Always decode (stereo / PCM)". ◀ Automatic, ▶ Always decode, OK toggles. See §22.3.
+    - **Audio delay** (3.2) · "0 ms", "+150 ms · sound later", "−200 ms · sound earlier". ◀ ▶ in 50 ms steps (−500…+500); OK sets 0. Applies at once.
+    - **Picture-in-picture on Home** (3.2, Android with PiP) · "On" (default) / "Off". OK toggles. See §22.4.
   - **LIBRARY**
     - **My regions** · the chosen region labels, or "All regions".
+    - **Copy favorites from…** · "Another provider" (3.2; only with more than one provider). Opens §22.2.
     - **Update playlist now** · "Updated 3 h ago" ("Updating…" while running). The playlist still updates automatically once a day.
     - **Favorite folders** · "None yet", "1 folder" or "3 folders" (2.7). Opens §14.2.
     - **Clear watch history** (no value). Needs a second press: the first OK changes the title to "Press OK again to clear" for 3 s; a second OK within 3 s clears resume points and saved audio/subtitle choices, with the toast "Watch history cleared".
   - **ACCOUNT**
-    - **Change login** · the playlist name. Scan a QR code and enter a new login on the phone.
+    - **Providers** · the current provider's name, plus "· 2 saved" when there are more (3.2). Opens §22.1.
+    - **Change login** · the playlist name. Scan a QR code and enter a new login on the phone. Keeps the current provider's favorites and history (it changes this provider's login).
   - **APP**
     - **Version** · "2.9 (build N)". OK checks for updates ("Checking for updates…", then "You have the latest version" or "Update available — open Settings to install").
     - **Back up settings** · "To your phone" (2.7). Opens §14.3.
@@ -431,7 +436,7 @@ The player screen always holds focus and handles every key itself. The stock Exo
     - **Diagnostics**.
     - **About Sparky IPTV**.
 - Focus starts on the update row if there is one, otherwise **Subtitle style**. ▲ / ▼ go through the rows in order.
-- The groups fit on screen at 1080p; the column scrolls only as a fallback (for example with the update row).
+- The column scrolls when the rows don't fit (3.2: the audio rows made it longer than one screen at 1080p).
 - Right column: **PLAYLIST** (Name, Type, Server, Username, Status, Expires, Connections, and Library counts). The version is the Version row (2.6; before it was an APP block here).
 - The nav rail's Settings icon shows a small accent dot when an update is available.
 
@@ -565,16 +570,17 @@ The player screen always holds focus and handles every key itself. The stock Exo
 ## 19. Lifecycle
 
 - When the app goes to the background, the player pauses. When it returns, playback resumes if a player or Home was showing, and the daily refresh check runs on Home.
+- (3.2) Except: Home pressed during full-screen playback with **Picture-in-picture on Home** on → picture-in-picture (§22.4).
 - The activity is landscape and `singleTask`. Config changes don't restart it.
 
 ## 20. Out of scope (decided, not built)
 
-- **Failover** (retry, then the other format, then a backup copy of the same channel): not scheduled yet.
+- **Failover** (retry, then the other format, then a backup copy of the same channel): planned for 3.3. 3.2 adds backup *server addresses* only (§22.1).
 - **Folders for movies and series**: decided no (2.7); they get reordering only.
 - **Automatic or cloud backup**: later, with Firebase sync.
 - **Preloading neighbouring channels**: never. The account allows 1 connection.
 - Google TV home-screen "Continue watching" integration (discussed and deferred).
-- Multiple playlists or profiles, parental controls, recording, external EPG (XMLTV), and multi-view.
+- Profiles, parental controls, recording, external EPG (XMLTV), and multi-view. (Several providers: 3.2, §22. M3U providers stay supported but get no new features.)
 - An iOS version (discussed; open questions remain).
 
 ## 21. Windows and Mac (3.1)
@@ -600,6 +606,7 @@ The desktop app is the same app as on the TV: the same screens, texts, rules and
 | Page Up / Page Down | CH+ / CH− |
 | M | Menu (audio & subtitles) |
 | L | Last channel |
+| P | Mini player on / off (3.2) |
 | Media keys | Play/pause, rewind, fast-forward, next |
 - Held keys repeat like a held remote key (the repeat count drives faster seeking and list scrolling).
 - **Mouse**: hovering an item focuses it; a click is OK; pressing and holding is hold OK. The scroll wheel scrolls lists.
@@ -609,7 +616,9 @@ The desktop app is the same app as on the TV: the same screens, texts, rules and
 - Start buffering: about 1 s for network streams (VLC's `network-caching` and `live-caching`).
 - **Connection limit**: libVLC doesn't report HTTP codes, so a refused stream shows as a general error ("This channel isn't playing right now (VLC_ERROR)"), without the §7.9 retries. The TV keeps the full behaviour.
 - **Subtitles** are drawn by VLC in its own style; the Subtitle style setting applies to the TV. The style screen's preview shows the chosen colours.
-- Audio and subtitle tracks are named from VLC's description ("English", or "Track 2"); choices are remembered by that name.
+- Audio and subtitle tracks are named from VLC's description ("English", or "Track 2"); choices are remembered by that name. (3.2: no format or passthrough label on the desktop.)
+- (3.2) Sound always goes to the PC's default output (speakers or Bluetooth headphones), decoded by libVLC: no Audio output row. **Audio delay** applies (Bluetooth headphones are often 150–250 ms late: try −150 to −250 ms).
+- (3.2) **Mini player**: player menu (M) → **Mini player**, or **P** during playback. The window shrinks to 480 × 300 in the bottom-right corner of the screen and stays on top of other windows; only the picture shows. It can be moved and resized like any window. **P**, **Enter** or a double-click returns to the previous size; **Esc** stops playback and returns. Leaving the player ends it. Minimising the window only minimises (decided, 3.2).
 
 ### 21.5 Storage and login
 - Settings: `settings.json` in `%LOCALAPPDATA%\Sparky IPTV` (Windows) or `~/Library/Application Support/Sparky IPTV` (Mac), with the same keys as the TV.
@@ -617,3 +626,42 @@ The desktop app is the same app as on the TV: the same screens, texts, rules and
 - Setup uses the same phone page and QR code as the TV. The computer must be on the same network as the phone.
 - Backups made on the TV restore on a computer and the other way round.
 
+
+## 22. Providers, audio and picture-in-picture (3.2)
+
+### 22.1 Saved providers
+- Up to **5 providers**, one active at a time. Each keeps its own login, **server addresses**, favorites (order and folders), recently watched, resume points, last episodes, regions, closed region headings, Home tile choices, remembered audio/subtitle choice per channel, live and catch-up format, and its saved channel list. Shared by all: subtitle style, movie/series audio and subtitle language, sleep timer default, audio output, audio delay, picture-in-picture.
+- **Upgrade**: the login and everything saved with it become provider 1, named after the login's name, or its server's host name when the name is the old default "Home". Nothing is lost or moved. Log: "Providers: your login and its data are now provider 1 (name)".
+- **Settings → Account → Providers** (full screen, 112/64 padding): title "Providers"; text "Each provider keeps its own favorites, folders, watch history and channel list. OK switches; hold OK for more."; one row per provider (name, host below, right: "Watching now" in green or "Switch"); then **Add provider** ("With your phone", or "5 saved (most)"), **Copy favorites from another provider** (with more than one), **Server addresses** ("1 backup"). Right column "HOW IT WORKS" with three short paragraphs.
+  - OK on another provider **switches** (no confirmation). OK on the active one, or hold OK on any, opens its menu: **Switch to …** (others), **Rename**, **Server addresses** and **Change login** (active), **Copy its favorites here** (others), **Remove** (others; "Press OK again to remove" within 3 s), **Close**.
+  - The active provider can't be removed: "Switch to another provider before removing this one".
+  - **Rename**: a name field and Save / Cancel. Errors: "Enter a name", "Use 30 characters or fewer", "Another provider already has that name".
+- **Switching**: playback stops and its connection closes, the toast "Switching to Name…", then Loading as at start (the saved list if there is one, otherwise a first load). Live TV opens on Favorites if there are favorite channels, else All channels. Log: "Providers: switched from A to B".
+- **Add provider**: the Setup screen titled "Add a provider", text "Scan the code and enter the new provider's login on your phone. Give it a name you'll recognise. Your current provider stays saved.", footer "Press Back to cancel". The phone form's first field is **Provider name** (optional; empty = the server's host name; a clash adds " 2"). After the login check, the current provider is saved away, the new one starts empty and loads. If the provider you came from had favorites, **Copy favorites** (§22.2) opens once the new library has loaded. With 5 saved: toast "You have 5 providers saved. Remove one first."
+- **Server addresses** (Xtream): a phone page (QR screen "Server addresses") with **Main address**, **Backup address 1** and **2** (optional). The TV screen lists them by host name. Saving updates the links at once (no reload unless the library hadn't loaded); "Saved. The TV uses the new addresses now."
+- **Automatic switch to a backup address**: when the main address can't be found or refuses the connection — while loading, during the background update, or when a live channel fails with "server not found" — each backup is checked with a login; the first that answers becomes the main address and the old main moves to the end of the backups. Toast "Using your backup server address"; log "Server: main address not found; using backup 1 (host)". At most once a minute, and once per loading attempt. In the live player the info bar shows "Can't find the server · trying your backup address…" meanwhile, then the channel plays again.
+- **Loading error** with the server not found or refusing: the buttons are **Try again · Edit server · Diagnostics** (Edit server opens Server addresses), plus **Providers** when there are others. The server-not-found message now ends "…add the new one in Settings → Providers → Server addresses, or ask your provider."
+
+### 22.2 Copy favorites from another provider
+- Opens after adding a provider (once its movies and series are loaded), from Providers, or from Settings → Library → Copy favorites from…. With several other providers, a row "From ◀ Name ▶" picks the source (◀ ▶ or OK).
+- Matching, strongest first: (1) the same **guide id** (`epg_channel_id`), (2) the same **cleaned-up name** — lower case, without country/provider prefixes (`US:`, `|US|`, `UK -`, `[CA]`), quality tags (HD, FHD, UHD, 4K, HEVC, H.265, SD, 1080p, 60fps, backup, raw…) and punctuation; ties go to the same region, then the best quality (4K > FHD > HD > other; backup/raw last); (3) a **close name** (word similarity ≥ 0.8): only suggested. Movies match by cleaned-up title, series by title and year. A channel already matched isn't used twice.
+- Screen: "Copy favorites from Name"; "Matched 142 of 160 favorites · 11 suggestions · 7 not found"; "N will be copied, with your order and folders. Skipped ones stay with Name; nothing is deleted there."; buttons **Copy · add to favorites** (focused), **Copy · replace favorites**, **Not now**; then "CHECK THESE · OK CHANGES THE CHOICE" and one row per suggestion and not-found item: type, the old name, →, the choice. OK steps through up to 5 close names, then "Skip", then round again. Suggestions start on the best close name; not-found items start on Skip.
+- **Add** merges into the current favorites (your order first, then the copied ones in the source's order); **Replace** clears the current favorites and folders first. Folders are matched by name (case-insensitive) and created if missing. Movie resume points move with their favorites when the movie has none yet; episodes and last-episode marks don't move.
+- While movies and series still load: "Waiting for this provider's movies and series to finish loading…". Toast "Copied N favorites from Name"; log "Copy favorites from Name: X matched, Y suggestions, Z not found (of N)" and "Copied N of M favorites from Name (add|replace), K resume points".
+- A favorite's name and guide id are saved with a provider when it's switched away from, so matching works without that provider's channel list.
+
+### 22.3 Audio (Android TV)
+- **Automatic (passthrough)** (default): Dolby Digital, Dolby Digital Plus (with Atmos), DTS, DTS-HD and TrueHD go to the receiver or soundbar untouched when the HDMI output accepts them; otherwise the TV decodes them; formats the TV can't decode either (for example DTS on the Google TV dongle) are decoded by the app's **FFmpeg** decoder.
+- **Always decode (stereo / PCM)**: nothing is passed through (for TV speakers, Bluetooth headphones, or a receiver that mishandles a format). Changing it releases the player; the next stream uses it.
+- **Audio delay**: shifts the picture against the sound (positive = sound later) from the next video frame on.
+- **Audio & subtitles** panel: audio tracks show the format and channels, e.g. "English · Dolby Digital Plus · Atmos · 5.1 · passthrough"; the playing track adds "passthrough", "decoded" or "decoded (FFmpeg)" once known.
+- Log: "Audio: Dolby Digital Plus 5.1 · passthrough" whenever the format or the way it plays changes; "Audio output: …", "Audio delay: N ms" on change.
+- Diagnostics: "Audio · HDMI accepts: Dolby Digital, Dolby Digital Plus, DTS · up to 8 channels" (or "stereo / PCM only"), "Audio · Audio output: … · delay N ms", "Audio · Software decoder (FFmpeg): included | not in this build", "Audio · Playing now: …", and on a SHIELD reporting no surround formats a tip to set Audio passthrough to Auto in its settings.
+
+### 22.4 Picture-in-picture (Android TV)
+- With **Picture-in-picture on Home** on, pressing Home while a live channel, recording, movie or episode plays full screen moves it to a small window (16:9) in a corner. Same stream, still one connection. Previews never go into picture-in-picture.
+- In the window only the picture shows (no info bar, panels or toasts). The window's own controls (long-press Home) can play/pause or close it.
+- Opening Sparky again returns to full screen without restarting the stream. Closing the window stops playback, closes the connection and leaves the player.
+- The player's **Audio & subtitles** panel has **Picture-in-picture** at the bottom (where supported).
+- The sleep timer keeps running in the window. Log: "PiP: entered", "PiP: back to full screen", "PiP: closed".
+- Devices without picture-in-picture don't show the setting or the menu row.
