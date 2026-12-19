@@ -131,9 +131,25 @@ class AppViewModel : ViewModel() {
         }
     }
 
+    private var loadJob: kotlinx.coroutines.Job? = null
+    private var refreshJob: kotlinx.coroutines.Job? = null
+    /** One automatic try of the backup server addresses per start of loading (3.2). */
+    private var loadFailoverTried = false
+
+    /** Stops loading and background updates (switching providers, 3.2). */
+    internal fun cancelLoads() {
+        loadJob?.cancel(); loadJob = null
+        refreshJob?.cancel(); refreshJob = null
+        refreshing = false
+        vodLoading = false
+        vodProgress = null
+    }
+
     fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             loadError = null
+            serverError = false
             loadSteps.clear()
             loadSteps.addAll(repo.stepsFor(prefs.playlist))
             loadStartedAt = System.currentTimeMillis()
@@ -201,6 +217,13 @@ class AppViewModel : ViewModel() {
                 } catch (t: Throwable) {
                     if (t is kotlinx.coroutines.CancellationException) throw t
                     AppLog.e("Loading failed", t)
+                    // 3.2: the server's name can't be found or it refuses: try the backup addresses once.
+                    if (!loadFailoverTried && isServerDown(t) && providers.canFailover()) {
+                        loadFailoverTried = true
+                        refreshing = false
+                        if (providers.tryBackupServer()) { load(); return@launch }
+                    }
+                    serverError = isServerDown(t)
                     loadError = when (t) {
                         is OutOfMemoryError -> "Your provider's catalog was too large to load on this device."
                         else -> com.sparky.iptv.data.NetErrors.describe(t)
@@ -212,9 +235,17 @@ class AppViewModel : ViewModel() {
         }
     }
 
+    /** True when the last loading error was the server not being found or refusing (3.2: offer Edit server). */
+    var serverError by mutableStateOf(false)
+        private set
+
+    private fun isServerDown(t: Throwable): Boolean =
+        com.sparky.iptv.data.NetErrors.unknownHost(t) != null ||
+            generateSequence(t) { it.cause }.take(8).any { it is java.net.ConnectException || it is java.net.NoRouteToHostException }
+
     fun refreshInBackground(showToast: Boolean = false) {
         if (refreshing) return
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             refreshing = true
             try {
                 setLib(repo.refresh())
@@ -225,6 +256,11 @@ class AppViewModel : ViewModel() {
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 AppLog.e("Background update failed", t)
+                if (isServerDown(t) && providers.canFailover() && providers.tryBackupServer()) {
+                    refreshing = false
+                    refreshInBackground(showToast)
+                    return@launch
+                }
                 if (showToast) toast = "Couldn't update: ${com.sparky.iptv.data.NetErrors.describe(t)}"
             } finally {
                 refreshing = false
@@ -312,6 +348,14 @@ class AppViewModel : ViewModel() {
             runBlocking(Dispatchers.Main) { setupBusy = false }
             result.fold(
                 onSuccess = { acct ->
+                    if (providers.adding) {
+                        viewModelScope.launch {
+                            providers.commitAdd(p, acct)
+                            delay(3000)
+                            stopSetup()
+                        }
+                        return@fold null
+                    }
                     viewModelScope.launch {
                         prefs.playlist = p
                         prefs.account = acct
@@ -322,6 +366,7 @@ class AppViewModel : ViewModel() {
                                 .onFailure { AppLog.e("Restore after login failed", it) }
                         }
                         repo.clearCache()
+                        providers.updateActive(p)
                         epg.clear(); epgFetchedAt.clear()
                         setLib(Library.EMPTY)
                         resetTo(Screen.Loading)
@@ -497,6 +542,7 @@ class AppViewModel : ViewModel() {
             AppLog.i("Favorites order set from the provider's order (${favOrder.size} items)")
         }
         phone.reconcileRestore()
+        providers.onLibraryComplete()
     }
 
     // ---------- moving a favorite ----------
@@ -602,9 +648,12 @@ class AppViewModel : ViewModel() {
     }
 
     // ---------- phone pages: backup, restore, favorites folders (see PhoneFeatures) ----------
-    enum class PhonePage { BACKUP, RESTORE, FAVORITES }
+    enum class PhonePage { BACKUP, RESTORE, FAVORITES, SERVERS }
 
     val phone = PhoneFeatures(this)
+
+    // ---------- saved providers (3.2, see ProviderFeatures) ----------
+    val providers = ProviderFeatures(this)
     val phoneUrl: String? get() = phone.phoneUrl
     fun startPhonePage(page: PhonePage) = phone.startPhonePage(page)
     fun stopPhonePage() = phone.stopPhonePage()
@@ -1249,6 +1298,27 @@ class AppViewModel : ViewModel() {
         return false
     }
 
+    // ---------- audio and picture-in-picture (3.2) ----------
+    /** True while the video is in a small window (Android picture-in-picture, desktop mini player): screens show only the picture. */
+    var inPip by mutableStateOf(false)
+
+    fun setAudioOutput(choice: String) {
+        prefs.audioOutput = choice
+        plat.applyAudio(prefs.audioOutput, prefs.audioDelayMs)
+        AppLog.i("Audio output: ${if (choice == "decode") "always decode" else "automatic (passthrough)"}")
+    }
+
+    fun setAudioDelay(ms: Int) {
+        prefs.audioDelayMs = ms
+        plat.applyAudio(prefs.audioOutput, prefs.audioDelayMs)
+        AppLog.i("Audio delay: ${prefs.audioDelayMs} ms")
+    }
+
+    /** Player menu → Picture-in-picture / Mini player. */
+    fun enterPip() {
+        if (!plat.enterPip()) toast = "Picture-in-picture isn't available here"
+    }
+
     // ---------- subtitle style ----------
     fun setSubStyle(s: com.sparky.iptv.player.SubStyle) {
         com.sparky.iptv.player.SubtitleStyleState.style = s
@@ -1258,6 +1328,8 @@ class AppViewModel : ViewModel() {
     // Runs last, so every property above is ready before loading starts.
     init {
         com.sparky.iptv.player.SubtitleStyleState.style = com.sparky.iptv.player.SubStyle.decode(prefs.subStyle)
+        providers.ensureMigrated()
+        plat.applyAudio(prefs.audioOutput, prefs.audioDelayMs)
         if (prefs.playlist == null) {
             stack.add(Screen.Setup)
         } else {

@@ -24,7 +24,7 @@ object NetErrors {
     /** The on-screen text for a server name that can't be found. */
     fun unknownHostMessage(host: String): String =
         "Can't find your provider's server" + (if (host.isNotEmpty()) " ($host)" else "") +
-            ". Its address may have changed: check it in Settings → Change login, or ask your provider."
+            ". Its address may have changed: add the new one in Settings → Providers → Server addresses, or ask your provider."
 
     /**
      * A message for the screen, or [fallback] (then the exception's own message) when the cause is

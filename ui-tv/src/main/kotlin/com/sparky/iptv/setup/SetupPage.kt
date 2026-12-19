@@ -57,8 +57,8 @@ ${if (note != null) "<div class=\"err\" style=\"background:#17221A;border-color:
 </div>
 <form method="post" action="/save?k=${esc(token)}" onsubmit="document.getElementById('go').disabled=true;document.getElementById('go').textContent='Checking login...'">
   <input type="hidden" name="type" id="type" value="${if (isM3u) "m3u" else "xtream"}">
-  <label for="name">Playlist name</label>
-  <input id="name" name="name" value="${esc(prev?.name ?: "Home")}" autocomplete="off">
+  <label for="name">Provider name</label>
+  <input id="name" name="name" value="${esc(prev?.name?.takeIf { it != "Home" })}" placeholder="A name you'll recognise (optional)" autocomplete="off">
   <div id="xf" class="${if (isM3u) "hide" else ""}">
     <label for="url">Server URL</label>
     <input id="url" name="url" type="url" inputmode="url" placeholder="http://example.com:8080" value="${esc(if (isM3u) "" else prev?.url)}" autocapitalize="off" autocorrect="off" spellcheck="false">

@@ -21,6 +21,10 @@ sealed interface Screen {
     data class MovieDetail(val movie: Movie) : Screen
     data class SeriesDetail(val series: Series) : Screen
     data class Player(val request: PlayRequest) : Screen
+    /** 3.2: saved providers, backup server addresses (phone page), copying favorites from another provider. */
+    data object Providers : Screen
+    data object Servers : Screen
+    data class CarryOver(val sourceId: String?) : Screen
 }
 
 enum class Section { HOME, LIVE, GUIDE, FAVORITES, RECENT, MOVIES, SERIES, SEARCH, SETTINGS }

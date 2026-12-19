@@ -53,4 +53,51 @@ class AndroidAppPlatform(private val app: Application) : AppPlatform {
     override fun canInstall() = AndroidUpdates.canInstall(app)
     override fun openInstallPermission() = AndroidUpdates.openInstallPermission(app)
     override fun launchInstaller() = AndroidUpdates.launchInstaller(app)
+
+    // ---- audio (3.2) ----
+    override val audioPassthrough = true
+
+    override fun applyAudio(output: String, delayMs: Int) {
+        val rebuild = com.sparky.iptv.player.ExoEngine.audioOutput != output
+        com.sparky.iptv.player.ExoEngine.audioOutput = output
+        com.sparky.iptv.player.ExoEngine.audioDelayMs = delayMs
+        // The renderers are made with the player: a new Audio output needs a new player (the next stream builds it).
+        if (rebuild && com.sparky.iptv.player.PlayerHolder.current() != null) com.sparky.iptv.player.PlayerHolder.release()
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    @Suppress("DEPRECATION")
+    override fun audioReport(): List<String> {
+        val caps = runCatching { androidx.media3.exoplayer.audio.AudioCapabilities.getCapabilities(app) }.getOrNull()
+        val names = listOf(
+            androidx.media3.common.C.ENCODING_AC3 to "Dolby Digital",
+            androidx.media3.common.C.ENCODING_E_AC3 to "Dolby Digital Plus",
+            androidx.media3.common.C.ENCODING_E_AC3_JOC to "Atmos (DD+)",
+            androidx.media3.common.C.ENCODING_DTS to "DTS",
+            androidx.media3.common.C.ENCODING_DTS_HD to "DTS-HD",
+            androidx.media3.common.C.ENCODING_DOLBY_TRUEHD to "TrueHD",
+        )
+        val accepted = names.filter { caps?.supportsEncoding(it.first) == true }.map { it.second }
+        val out = mutableListOf(
+            "HDMI accepts: " + (accepted.joinToString(", ").ifEmpty { "stereo / PCM only" }) +
+                (caps?.maxChannelCount?.let { " · up to $it channels" } ?: ""),
+            "Audio output: " + (if (com.sparky.iptv.player.ExoEngine.audioOutput == "decode") "Always decode" else "Automatic (passthrough)") +
+                " · delay ${com.sparky.iptv.player.ExoEngine.audioDelayMs} ms",
+            "Software decoder (FFmpeg): " + if (com.sparky.iptv.player.ExoEngine.ffmpegAvailable()) "included" else "not in this build",
+            "Playing now: " + (com.sparky.iptv.player.ExoEngine.currentAudio ?: "—"),
+        )
+        if (accepted.isEmpty() && Build.MODEL.contains("SHIELD", ignoreCase = true)) {
+            out += "Tip: on the SHIELD, set Settings → Device Preferences → Display & Sound → Advanced → Audio passthrough to Auto"
+        }
+        return out
+    }
+
+    // ---- picture-in-picture (3.2) ----
+    override val pipSupported: Boolean
+        get() = Build.VERSION.SDK_INT >= 26 && app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    override val pipMenuLabel: String? get() = if (pipSupported) "Picture-in-picture" else null
+
+    override fun enterPip(): Boolean =
+        (activity?.get() as? com.sparky.iptv.MainActivity)?.enterPip() == true
 }

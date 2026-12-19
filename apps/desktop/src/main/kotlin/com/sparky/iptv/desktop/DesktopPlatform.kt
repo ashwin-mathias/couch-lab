@@ -62,6 +62,22 @@ class DesktopPlatform(private val onExit: () -> Unit) : AppPlatform {
     override fun openInstallPermission() {}
     override fun launchInstaller() {}
 
+    // ---- audio and the mini player (3.2) ----
+    override fun applyAudio(output: String, delayMs: Int) {
+        VlcEngine.audioDelayMs = delayMs
+        (com.sparky.iptv.player.PlayerHolder.current() as? VlcEngine)?.applyDelay()
+    }
+
+    override fun audioReport(): List<String> = listOf(
+        "Output: the PC's default sound device (speakers or headphones), decoded by libVLC",
+        "Audio delay: ${VlcEngine.audioDelayMs} ms",
+    )
+
+    /** Set by Main: shrinks the window to the always-on-top mini player. */
+    var miniPlayer: ((Boolean) -> Unit)? = null
+    override val pipMenuLabel: String get() = "Mini player"
+    override fun enterPip(): Boolean { miniPlayer?.invoke(true) ?: return false; return true }
+
     companion object {
         /** Logs, the login key and the settings, before anything reads them. */
         fun init(p: DesktopPlatform) {

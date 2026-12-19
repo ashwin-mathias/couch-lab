@@ -69,6 +69,13 @@ class PhoneFeatures(private val vm: AppViewModel) {
             AppViewModel.PhonePage.RESTORE ->
                 if (post && session.uri.startsWith("/restore")) json(restoreRequest(body(session), existing = true) { lock() })
                 else html(PhonePages.restore(device, token, existing = true))
+            AppViewModel.PhonePage.SERVERS -> {
+                val f = if (post && session.uri.startsWith("/servers")) form(session) else null
+                val err = f?.let { runBlocking(Dispatchers.Main) { vm.providers.saveServers(it["main"].orEmpty(), listOf(it["b1"].orEmpty(), it["b2"].orEmpty())) } }
+                val (name, list) = runBlocking(Dispatchers.Main) { (vm.providers.active?.name ?: "your provider") to vm.providers.servers() }
+                html(PhonePages.servers(device, token, name, f?.get("main") ?: list.firstOrNull().orEmpty(),
+                    if (f != null && err != null) listOf(f["b1"].orEmpty(), f["b2"].orEmpty()) else list.drop(1), err, f != null && err == null))
+            }
             AppViewModel.PhonePage.FAVORITES ->
                 if (post && session.uri.startsWith("/favs")) json(phoneFavorites(body(session)))
                 else html(PhonePages.favorites(device, token, runBlocking(Dispatchers.Main) { favoritesForPhone() }))

@@ -10,3 +10,6 @@ captures/
 # Signing keys live in GitHub Actions secrets, never in the repo
 *.jks
 *.keystore
+
+# 3.2: FFmpeg and media3 sources fetched by tools/ffmpeg/build.sh in CI
+third_party/

@@ -79,4 +79,77 @@ class CoreTest {
             NetErrors.describe(java.net.SocketTimeoutException("x")))
         assertEquals("HTTP 500", NetErrors.describe(java.io.IOException("HTTP 500")))
     }
+
+    // ---------- 3.2: providers and copying favorites ----------
+    @Test
+    fun cleansNames() {
+        assertEquals("cnn", FavMatch.clean("US: CNN HD"))
+        assertEquals("sky sports main event", FavMatch.clean("|UK| Sky Sports Main Event FHD"))
+        assertEquals("bbc one", FavMatch.clean("[UK] BBC One 1080p"))
+        assertEquals("abc news", FavMatch.clean("US| ABC NEWS"))
+        assertEquals("tsn 1", FavMatch.clean("CA - TSN 1 HEVC"))
+        assertTrue(FavMatch.quality("ESPN FHD") > FavMatch.quality("ESPN HD"))
+        assertTrue(FavMatch.quality("ESPN") > FavMatch.quality("ESPN backup"))
+    }
+
+    @Test
+    fun matchesFavorites() {
+        val src = listOf(
+            FavMatch.Item("live:1", "US| CNN HD", "cnn.us"),
+            FavMatch.Item("live:2", "UK: BBC One", null),
+            FavMatch.Item("live:3", "US| Fox Sports 1 East", null),
+            FavMatch.Item("live:4", "US| Nothing Like It", null),
+        )
+        val dst = listOf(
+            FavMatch.Item("live:a", "CNN FHD", "CNN.us"),
+            FavMatch.Item("live:b", "CNN HD", "cnn.us"),
+            FavMatch.Item("live:c", "|UK| BBC ONE HD", null, "UK"),
+            FavMatch.Item("live:c2", "|US| BBC ONE", null, "US"),
+            FavMatch.Item("live:d", "US: Fox Sports 1 HD", null),
+        )
+        val r = FavMatch.match(src, dst).associateBy { it.source }
+        assertEquals(FavMatch.How.GUIDE_ID, r["live:1"]!!.how)
+        assertEquals("live:a", r["live:1"]!!.target)   // same guide id: the best quality
+        assertEquals(FavMatch.How.NAME, r["live:2"]!!.how)
+        assertEquals("live:c", r["live:2"]!!.target)   // same name: the same region first
+        assertEquals(FavMatch.How.SUGGESTED, r["live:3"]!!.how)
+        assertEquals("live:d", r["live:3"]!!.target)
+        assertEquals(FavMatch.How.NOT_FOUND, r["live:4"]!!.how)
+    }
+
+    @Test
+    fun switchesProviders() {
+        val dir = java.nio.file.Files.createTempDirectory("prov").toFile()
+        val sp = MemoryStore()
+        val prefs = Prefs(sp)
+        sp.edit().putString("playlist", """{"type":"xtream","name":"Home","url":"http://a.example:80","user":"u","pass":"p"}""")
+            .putStringSet("favorites", setOf("live:1")).putString("pos:movie:9", "1,2,3")
+            .putString("sub_style", "1,0,1,0,0").putInt("audio_delay_ms", 100).apply()
+        File(dir, "snap_live.bin").writeText("A")
+        assertTrue(Providers.migrate(prefs, sp))
+        assertEquals("a.example", Providers.list(sp).single().name)
+        Providers.archiveActive(sp, dir, mapOf("live:1" to FavName("US| CNN", "cnn.us")))
+        assertNull(sp.getStringSet("favorites", null))
+        assertEquals("1,0,1,0,0", sp.getString("sub_style", null))          // shared keys stay
+        assertTrue(!File(dir, "snap_live.bin").exists() && File(dir, "prov_p1/snap_live.bin").exists())
+        val a = Providers.archived(sp, "p1")!!
+        assertEquals(setOf("live:1"), a.favorites)
+        assertEquals("cnn.us", a.names["live:1"]!!.epg)
+        assertEquals("1,2,3", a.moviePos["movie:9"])
+        Providers.save(sp, Providers.list(sp) + ProviderEntry("p2", "New"))
+        Providers.startEmpty(sp, "p2")
+        sp.edit().putStringSet("favorites", setOf("live:x")).apply()
+        File(dir, "snap_live.bin").writeText("B")
+        Providers.archiveActive(sp, dir, emptyMap())
+        Providers.activate(sp, dir, "p1")
+        prefs.invalidate()
+        assertEquals(setOf("live:1"), sp.getStringSet("favorites", null))
+        assertEquals(100, sp.getInt("audio_delay_ms", 0))
+        assertEquals("u", prefs.playlist!!.user)
+        assertEquals("A", File(dir, "snap_live.bin").readText())
+        assertEquals("B", File(dir, "prov_p2/snap_live.bin").readText())
+        Providers.removeArchived(sp, dir, "p2")
+        assertEquals(listOf("p1"), Providers.list(sp).map { it.id })
+        assertTrue(!File(dir, "prov_p2").exists())
+    }
 }

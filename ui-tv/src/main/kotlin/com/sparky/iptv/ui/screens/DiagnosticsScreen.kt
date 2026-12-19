@@ -99,6 +99,11 @@ fun DiagnosticsScreen(vm: AppViewModel) {
                 )
                 appendLine(AppLog.fileSummary())
                 appendLine("Stream: ${com.sparky.iptv.player.PlayerHolder.streamState()}")
+                // 3.2: providers and server addresses, then what the audio output can do.
+                val prov = vm.providers
+                appendLine("Provider: ${prov.active?.name ?: "—"} (${prov.list.size} saved) · server ${com.sparky.iptv.data.Providers.hostOf(vm.prefs.playlist?.url ?: "").ifEmpty { "—" }}" +
+                    " · ${vm.prefs.serverAlts.size} backup address${if (vm.prefs.serverAlts.size == 1) "" else "es"}")
+                Platform.app.audioReport().forEach { appendLine("Audio · $it") }
                 appendLine(
                     if (vm.sleepMinutes == 0) "Sleep timer: off"
                     else "Sleep timer: ${vm.sleepMinutes} min · ${(vm.sleepLeftMs() + 59_999L) / 60_000L} min left"

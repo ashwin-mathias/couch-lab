@@ -8,6 +8,10 @@ val SLEEP_CHOICES = listOf(30, 60, 90)
 /** Settings → Playback → Live format (2.9). */
 val LIVE_FORMAT_CHOICES = listOf("auto", "ts", "m3u8")
 
+/** Settings → Playback → Audio output (3.2). */
+val AUDIO_OUTPUT_CHOICES = listOf("auto", "decode")
+const val AUDIO_DELAY_MAX = 500
+
 /** All settings, on the device's key-value store (3.0: passed in, so the same code runs on every platform). */
 class Prefs(private val sp: KeyValueStore) {
 
@@ -46,6 +50,40 @@ class Prefs(private val sp: KeyValueStore) {
             cachedPlaylist = v
             playlistLoaded = true
         }
+
+    /** Forgets the cached login, after switching providers swapped the stored keys (3.2). */
+    fun invalidate() { playlistLoaded = false; cachedPlaylist = null }
+
+    /** The raw store, for [Providers] (3.2). */
+    val store: KeyValueStore get() = sp
+
+    /** Backup server addresses for this provider, tried in order when the main one can't be found (3.2). */
+    var serverAlts: List<String>
+        get() = runCatching {
+            val a = org.json.JSONArray(sp.getString("server_alts", "[]"))
+            List(a.length()) { a.getString(it) }.filter { it.isNotBlank() }
+        }.getOrDefault(emptyList())
+        set(v) = sp.edit().putString("server_alts", org.json.JSONArray(v.filter { it.isNotBlank() }.take(2)).toString()).apply()
+
+    /** Settings → Playback → Audio output (3.2): "auto" (passthrough when the receiver supports it) or "decode". */
+    var audioOutput: String
+        get() = sp.getString("audio_output", "auto")?.takeIf { it in AUDIO_OUTPUT_CHOICES } ?: "auto"
+        set(v) = sp.edit().putString("audio_output", v).apply()
+
+    /** Audio delay in ms (3.2), −500…+500 in steps of 50; positive plays the sound later. Per device. */
+    var audioDelayMs: Int
+        get() = sp.getInt("audio_delay_ms", 0).coerceIn(-AUDIO_DELAY_MAX, AUDIO_DELAY_MAX)
+        set(v) = sp.edit().putInt("audio_delay_ms", v.coerceIn(-AUDIO_DELAY_MAX, AUDIO_DELAY_MAX)).apply()
+
+    /** Picture-in-picture when Home is pressed during full-screen playback (3.2; Android). */
+    var pipOnHome: Boolean
+        get() = sp.getBoolean("pip_on_home", true)
+        set(v) = sp.edit().putBoolean("pip_on_home", v).apply()
+
+    /** Source provider id offered once this provider's library is loaded (3.2). */
+    var carryOffer: String?
+        get() = sp.getString("carry_offer", null)
+        set(v) = sp.edit().apply { if (v == null) remove("carry_offer") else putString("carry_offer", v) }.apply()
 
     /** True for an Xtream login (cheap: uses the cached login). */
     val isXtream: Boolean get() = playlist?.type == "xtream"

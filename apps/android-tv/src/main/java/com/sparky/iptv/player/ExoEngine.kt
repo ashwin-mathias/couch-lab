@@ -14,8 +14,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.sparky.iptv.data.AppLog
 import com.sparky.iptv.data.USER_AGENT
 import com.sparky.iptv.ui.components.elapsedMs
 import okhttp3.Call
@@ -54,11 +59,66 @@ class ExoEngine(ctx: Context) : PlayerEngine {
                 2_000,
             )
             .build()
-        exo = ExoPlayer.Builder(ctx.applicationContext)
+        exo = ExoPlayer.Builder(ctx.applicationContext, Renderers(ctx.applicationContext, audioOutput == "decode"))
             .setMediaSourceFactory(DefaultMediaSourceFactory(http))
             .setLoadControl(load)
             .build()
+        exo.addAnalyticsListener(AudioWatch())
     }
+
+    // ---------- audio (3.2) ----------
+    /**
+     * The platform's renderers, plus the FFmpeg audio decoder when the app was built with it
+     * (EXTENSION_RENDERER_MODE_ON: used only for formats the device can neither pass through nor decode,
+     * such as DTS on the Google TV dongle). The audio sink adds the audio delay and, for "Always decode",
+     * says no to every surround bitstream so the renderer decodes it.
+     */
+    private class Renderers(ctx: Context, private val decodeOnly: Boolean) : DefaultRenderersFactory(ctx) {
+        init { setExtensionRendererMode(EXTENSION_RENDERER_MODE_ON) }
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
+            val base = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams) ?: return null
+            return DelaySink(base, decodeOnly)
+        }
+    }
+
+    private class DelaySink(sink: AudioSink, private val decodeOnly: Boolean) : ForwardingAudioSink(sink) {
+        private fun blocked(f: Format) = decodeOnly && TrackHelper.isSurroundBitstream(f.sampleMimeType)
+        override fun supportsFormat(format: Format): Boolean = !blocked(format) && super.supportsFormat(format)
+        override fun getFormatSupport(format: Format): Int =
+            if (blocked(format)) AudioSink.SINK_FORMAT_UNSUPPORTED else super.getFormatSupport(format)
+        /** Video follows this clock: reporting it later than real moves the picture earlier, so the sound plays later. */
+        override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+            val p = super.getCurrentPositionUs(sourceEnded)
+            if (p == AudioSink.CURRENT_POSITION_NOT_SET) return p
+            return (p + audioDelayMs * 1000L).coerceAtLeast(0L)
+        }
+    }
+
+    /** Notes which audio format plays and whether it's passed through or decoded, and logs each change. */
+    private inner class AudioWatch : AnalyticsListener {
+        private var mime: String? = null
+        private var channels = 0
+        private var decoder: String? = null
+        override fun onAudioInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?) {
+            mime = format.sampleMimeType
+            channels = format.channelCount
+            report()
+        }
+        override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+            decoder = decoderName
+            report()
+        }
+        private fun report() {
+            val m = mime ?: return
+            val d = decoder ?: return
+            val mode = modeOf(d)
+            val line = listOfNotNull(TrackHelper.audioFormat(m) ?: m.removePrefix("audio/"), chLabel(channels)).joinToString(" ") + " · " + mode
+            currentAudio = line
+            currentMode = if (mode.startsWith("passthrough")) "passthrough" else "decoded"
+            if (line != lastLogged) { lastLogged = line; AppLog.i("Audio: $line") }
+        }
+    }
+
 
     override var playWhenReady: Boolean
         get() = exo.playWhenReady
@@ -162,9 +222,35 @@ class ExoEngine(ctx: Context) : PlayerEngine {
 
     private fun label(f: Format, type: Int, n: Int) = TrackHelper.label(
         f.language, f.label, f.channelCount, (f.roleFlags and C.ROLE_FLAG_CAPTION) != 0, type, n,
+        format = if (type == C.TRACK_TYPE_AUDIO) TrackHelper.audioFormat(f.sampleMimeType) else null,
+        mode = if (type == C.TRACK_TYPE_AUDIO && currentAudio != null && f.sampleMimeType != null &&
+            TrackHelper.audioFormat(f.sampleMimeType)?.let { currentAudio!!.startsWith(it) } == true) currentMode else null,
     )
 
     companion object {
+        /** Settings → Audio output, read when a player is made ("auto" or "decode"). */
+        @Volatile var audioOutput = "auto"
+        /** Settings → Audio delay in ms; read on every clock tick, so changes apply at once. */
+        @Volatile var audioDelayMs = 0
+        /** "Dolby Digital Plus 5.1 · passthrough" for the audio playing now (Diagnostics). */
+        @Volatile var currentAudio: String? = null
+        @Volatile var currentMode: String? = null
+        @Volatile private var lastLogged: String? = null
+
+        fun chLabel(n: Int) = when { n >= 8 -> "7.1"; n >= 6 -> "5.1"; n == 2 -> "stereo"; n == 1 -> "mono"; else -> null }
+
+        /** "passthrough", "decoded (FFmpeg)" or "decoded" from the decoder's name. */
+        fun modeOf(decoder: String): String = when {
+            decoder.contains("raw", ignoreCase = true) -> "passthrough"
+            decoder.contains("ffmpeg", ignoreCase = true) -> "decoded (FFmpeg)"
+            else -> "decoded"
+        }
+
+        /** True when the app includes the FFmpeg audio decoder and its native library loads. */
+        fun ffmpegAvailable(): Boolean = runCatching {
+            Class.forName("androidx.media3.decoder.ffmpeg.FfmpegLibrary").getMethod("isAvailable").invoke(null) as Boolean
+        }.getOrDefault(false)
+
         /** The HTTP status the provider returned, if the error came from one. */
         fun httpCode(e: Throwable?): Int? {
             var t: Throwable? = e

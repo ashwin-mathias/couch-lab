@@ -195,4 +195,23 @@ function save(){
 draw();
 </script>
 </main></body></html>"""
+
+    /** Server addresses (3.2): the main address and up to two backups, tried in order when one can't be found. */
+    fun servers(device: String, token: String, provider: String, main: String, alts: List<String>, error: String?, saved: Boolean): String =
+        head("Server addresses") + EXTRA + topBar(device) + """
+<h1>Server addresses</h1>
+<p class="lead">For ${esc(provider)}. If the main address stops working, Sparky tries the backups in order and keeps the first that answers.</p>
+<form method="post" action="/servers?k=${esc(token)}">
+  <label for="main">Main address</label>
+  <input id="main" name="main" type="url" inputmode="url" value="${esc(main)}" placeholder="http://example.com:8080" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label for="b1">Backup address 1 (optional)</label>
+  <input id="b1" name="b1" type="url" inputmode="url" value="${esc(alts.getOrNull(0))}" placeholder="http://backup.example.com:8080" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label for="b2">Backup address 2 (optional)</label>
+  <input id="b2" name="b2" type="url" inputmode="url" value="${esc(alts.getOrNull(1))}" placeholder="http://backup2.example.com" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <div class="${if (error == null) "hide" else "err"}">${esc(error)}</div>
+  ${if (saved) "<div class=\"ok\">Saved. The TV uses the new addresses now.</div>" else ""}
+  <button class="send" type="submit">Save</button>
+  <p class="note">Your username and password stay as they are. Providers usually send backup addresses by email or on their website.</p>
+</form>
+</main></body></html>"""
 }

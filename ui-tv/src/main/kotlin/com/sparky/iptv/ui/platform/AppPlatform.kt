@@ -35,6 +35,21 @@ interface AppPlatform {
     fun canInstall(): Boolean
     fun openInstallPermission()
     fun launchInstaller()
+
+    // ---- audio and picture-in-picture (3.2) ----
+    /** True where the app can pass Dolby/DTS to a receiver (Android TV): Settings shows Audio output. */
+    val audioPassthrough: Boolean get() = false
+    /** Applies Audio output ("auto" or "decode") and the audio delay to the player. */
+    fun applyAudio(output: String, delayMs: Int) {}
+    /** Lines for Diagnostics → Audio. */
+    fun audioReport(): List<String> = emptyList()
+    /** True where Settings offers picture-in-picture on Home (Android TV with PiP). */
+    val pipSupported: Boolean get() = false
+    val pipLabel: String get() = "Picture-in-picture on Home"
+    /** Puts the video in a small window now (player menu): Android PiP or the desktop mini player. False if it can't. */
+    fun enterPip(): Boolean = false
+    /** Name of [enterPip] in the player menu, or null where there's none. */
+    val pipMenuLabel: String? get() = null
 }
 
 object Platform {

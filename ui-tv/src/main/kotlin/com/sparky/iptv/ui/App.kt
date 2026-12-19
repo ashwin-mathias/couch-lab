@@ -59,6 +59,9 @@ import com.sparky.iptv.ui.screens.BackupScreen
 import com.sparky.iptv.ui.screens.MoveHint
 import com.sparky.iptv.ui.screens.FavMenuDialog
 import com.sparky.iptv.ui.screens.FolderPickerDialog
+import com.sparky.iptv.ui.screens.ProvidersScreen
+import com.sparky.iptv.ui.screens.ServersScreen
+import com.sparky.iptv.ui.screens.CarryOverScreen
 
 @Composable
 fun App(vm: AppViewModel) {
@@ -77,6 +80,9 @@ fun App(vm: AppViewModel) {
                 is Screen.MovieDetail -> MovieDetailScreen(vm, s.movie)
                 is Screen.SeriesDetail -> SeriesDetailScreen(vm, s.series)
                 is Screen.Player -> PlayerScreen(vm, s.request)
+                Screen.Providers -> ProvidersScreen(vm)
+                Screen.Servers -> ServersScreen(vm)
+                is Screen.CarryOver -> CarryOverScreen(vm, s.sourceId)
             }
             MoveHint(vm, Modifier.align(Alignment.TopCenter).padding(top = 20.u))
             vm.favMenu?.let { FavMenuDialog(vm, it) }

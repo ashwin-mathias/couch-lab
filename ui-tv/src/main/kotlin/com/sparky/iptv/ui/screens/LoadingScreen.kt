@@ -112,7 +112,10 @@ fun LoadingScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(10.u))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.u)) {
                     PillButton("Try again", Modifier.focusRequester(retry), primary = true) { vm.load() }
-                    PillButton("Change login") { vm.changeLogin() }
+                    // 3.2: the server can't be found → edit its addresses from the phone; other providers to switch to.
+                    if (vm.serverError && vm.prefs.isXtream) PillButton("Edit server") { vm.push(Screen.Servers) }
+                    else PillButton("Change login") { vm.changeLogin() }
+                    if (vm.providers.others().isNotEmpty()) PillButton("Providers") { vm.push(Screen.Providers) }
                     PillButton("Diagnostics") { vm.push(Screen.Diagnostics) }
                 }
                 LaunchedEffect(err) { delay(100); runCatching { retry.requestFocus() } }

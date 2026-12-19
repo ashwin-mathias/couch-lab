@@ -46,9 +46,11 @@ fun SetupScreen(vm: AppViewModel) {
     }
     val hasPlaylist = vm.prefs.playlist != null
     BackHandler(enabled = hasPlaylist) {
+        vm.providers.adding = false
         vm.stopSetup()
         vm.pop()
     }
+    val adding = vm.providers.adding
     val url = vm.setupUrl
     val qr = remember(url) { url?.let { Qr.bitmap(it) } }
 
@@ -59,9 +61,10 @@ fun SetupScreen(vm: AppViewModel) {
         Brand()
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.u)) {
-                T("Set up with your phone", size = 44, weight = FontWeight.Bold)
+                T(if (adding) "Add a provider" else "Set up with your phone", size = 44, weight = FontWeight.Bold)
                 T(
-                    "No typing with the remote. Scan the code, enter your login on your phone, and the TV fills in the rest.",
+                    if (adding) "Scan the code and enter the new provider's login on your phone. Give it a name you'll recognise. Your current provider stays saved."
+                    else "No typing with the remote. Scan the code, enter your login on your phone, and the TV fills in the rest.",
                     size = 18, color = C.Muted, maxLines = 3, lineHeight = 1.6f,
                     modifier = Modifier.widthIn(max = 520.u),
                 )
@@ -96,7 +99,7 @@ fun SetupScreen(vm: AppViewModel) {
             T(if (vm.setupBusy) "Checking your login…" else "Waiting for your phone…", size = 14, color = C.Dim)
             Spacer(Modifier.weight(1f))
             T(
-                if (hasPlaylist) "Press Back to keep your current login" else "Your login stays on your home network",
+                if (adding) "Press Back to cancel" else if (hasPlaylist) "Press Back to keep your current login" else "Your login stays on your home network",
                 size = 14, color = C.Dim,
             )
         }

@@ -391,7 +391,7 @@ private fun RenameDialog(vm: AppViewModel, id: String, current: String, onClose:
 
 /** The QR column used by the phone pages. */
 @Composable
-private fun PhoneQr(url: String?, title: String, text: String) {
+fun PhoneQr(url: String?, title: String, text: String) {
     val qr = remember(url) { url?.let { Qr.bitmap(it) } }
     Column(Modifier.widthIn(max = 420.u), verticalArrangement = Arrangement.spacedBy(16.u)) {
         Label(title)

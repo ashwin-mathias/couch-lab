@@ -7,7 +7,7 @@ plugins {
 // Every GitHub build gets a higher version so updates install over the old app.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 // Bump this with each release and add a matching entry to app/src/main/assets/changelog.json.
-val appVersion = "3.1.2"
+val appVersion = "3.2"
 
 android {
     namespace = "com.sparky.iptv"
@@ -107,4 +107,7 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // 3.2: software audio decoding (FFmpeg, LGPL), when CI built it. DefaultRenderersFactory finds it by reflection.
+    if (rootProject.findProject(":ffmpeg-decoder") != null) implementation(project(":ffmpeg-decoder"))
 }

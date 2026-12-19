@@ -425,6 +425,19 @@ private fun LivePlayer(vm: AppViewModel, req: PlayRequest.Live) {
                     infoTick++
                     return
                 }
+                // 3.2: the server's name can't be found: try the backup addresses, then play the channel again.
+                if (e.kind == PError.Kind.NO_SERVER && vm.providers.canFailover()) {
+                    switchRetries++
+                    error = "Can't find the server · trying your backup address…"
+                    showInfo = true
+                    infoTick++
+                    val id = ch.id
+                    vm.providers.failover { ok ->
+                        if (ok && channels.getOrNull(index)?.id == id) { error = null; PlayerHolder.play(ch.url, force = true) }
+                        else if (!ok) { error = PlaybackErrors.message(e, "channel"); com.sparky.iptv.data.AppLog.e("Live playback failed on channel ${ch.num}: $detail (backup addresses didn't answer)") }
+                    }
+                    return
+                }
                 // Some providers only serve one of HLS / MPEG-TS; try the other once (not for login or connection limits).
                 if (!triedFallback && !PlaybackErrors.isAccountProblem(e)) {
                     triedFallback = true
@@ -587,6 +600,8 @@ private fun LivePlayer(vm: AppViewModel, req: PlayRequest.Live) {
             },
     ) {
         PlayerSurface(Modifier.fillMaxSize())
+        // 3.2: in picture-in-picture or the mini player, only the picture.
+        if (vm.inPip) return@Box
 
         if ((showInfo || behind) && !sleepOpen) {
             PlayerClock(vm, Modifier.align(Alignment.TopEnd))
@@ -697,6 +712,7 @@ private fun LivePlayer(vm: AppViewModel, req: PlayRequest.Live) {
                 note = "Remembered for this channel.  Back to close.",
                 noSubs = "This channel has no subtitles.",
                 onSleep = { panelOpen = false; sleepOpen = true },
+                onPip = { panelOpen = false; vm.enterPip() },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
@@ -719,6 +735,7 @@ private fun TrackPanel(
     noSubs: String,
     onSleep: () -> Unit,
     modifier: Modifier = Modifier,
+    onPip: () -> Unit = {},
 ) {
     val player = remember { PlayerHolder.get() }
     val audio = remember(tick) { TrackHelper.options(player, TrackType.AUDIO) }
@@ -802,6 +819,12 @@ private fun TrackPanel(
         TrackRow("Sleep timer…", selected = false) { onSleep() }
         val left = sleepLeftText(vm)
         T(left?.let { "Sleep in $it" } ?: "Off", size = 12, color = C.Dim, modifier = Modifier.padding(start = 38.u))
+
+        // 3.2: picture-in-picture (Android) or the mini player (desktop).
+        com.sparky.iptv.ui.platform.Platform.app.pipMenuLabel?.let { label ->
+            Spacer(Modifier.height(10.u))
+            TrackRow(label, selected = false) { onPip() }
+        }
     }
 }
 
@@ -1145,6 +1168,8 @@ private fun VodPlayer(vm: AppViewModel, req: PlayRequest.Vod) {
             },
     ) {
         PlayerSurface(Modifier.fillMaxSize())
+        // 3.2: in picture-in-picture or the mini player, only the picture.
+        if (vm.inPip) return@Box
 
         if (barVisible || panelOpen || sleepOpen) {
             // Title, top left; clock, top right.
@@ -1183,6 +1208,7 @@ private fun VodPlayer(vm: AppViewModel, req: PlayRequest.Vod) {
                 note = "Used for all movies & series.  Back to close.",
                 noSubs = "This title has no subtitles.",
                 onSleep = { panelOpen = false; sleepOpen = true },
+                onPip = { panelOpen = false; vm.enterPip() },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }

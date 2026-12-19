@@ -53,6 +53,8 @@ interface LibVlc : Library {
     fun libvlc_audio_get_track_description(mp: Pointer): Pointer?
     fun libvlc_audio_get_track(mp: Pointer): Int
     fun libvlc_audio_set_track(mp: Pointer, id: Int): Int
+    /** Audio delay in microseconds; positive plays the sound later (3.2). Resets with each new media. */
+    fun libvlc_audio_set_delay(mp: Pointer, delay: Long): Int
     fun libvlc_video_get_spu_description(mp: Pointer): Pointer?
     fun libvlc_video_get_spu(mp: Pointer): Int
     fun libvlc_video_set_spu(mp: Pointer, id: Int): Int
@@ -126,6 +128,11 @@ class VideoFrame(val width: Int, val height: Int, val pixels: ByteArray)
  * libVLC doesn't report HTTP codes, so a connection limit shows as a general playback error here.
  */
 class VlcEngine : PlayerEngine {
+    companion object {
+        /** Settings → Audio delay in ms (3.2); positive plays the sound later. */
+        @Volatile var audioDelayMs = 0
+    }
+
     private val vlc = VlcLoader.lib
     private val inst: Pointer? = vlc?.libvlc_new(3, arrayOf("--no-video-title-show", "--no-osd", "--quiet"))
     private val mp: Pointer? = inst?.let { vlc?.libvlc_media_player_new(it) }
@@ -256,7 +263,14 @@ class VlcEngine : PlayerEngine {
             v.libvlc_media_release(m)
             v.libvlc_media_player_play(p)
             if (!wantPlay) v.libvlc_media_player_set_pause(p, 1)
+            v.libvlc_audio_set_delay(p, audioDelayMs * 1000L)
         }
+    }
+
+    /** Applies [audioDelayMs] to the stream playing now (Settings → Audio delay, 3.2). */
+    fun applyDelay() {
+        val p = mp ?: return
+        control.execute { vlc!!.libvlc_audio_set_delay(p, audioDelayMs * 1000L) }
     }
 
     override fun stop() {

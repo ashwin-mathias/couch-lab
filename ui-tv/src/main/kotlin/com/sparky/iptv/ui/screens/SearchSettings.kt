@@ -213,6 +213,11 @@ fun SettingsScreen(vm: AppViewModel) {
     fun setSleepDefault(m: Int) { sleepDefault = m; vm.prefs.sleepDefault = m }
     var liveFormat by remember { mutableStateOf(vm.prefs.liveFormatChoice) }
     fun setLiveFormat(c: String) { if (c != liveFormat) { liveFormat = c; vm.setLiveFormatChoice(c) } }
+    var audioOut by remember { mutableStateOf(vm.prefs.audioOutput) }
+    fun setAudioOut(c: String) { if (c != audioOut) { audioOut = c; vm.setAudioOutput(c) } }
+    var audioDelay by remember { mutableIntStateOf(vm.prefs.audioDelayMs) }
+    fun setDelay(ms: Int) { val v = ms.coerceIn(-com.sparky.iptv.data.AUDIO_DELAY_MAX, com.sparky.iptv.data.AUDIO_DELAY_MAX); if (v != audioDelay) { audioDelay = v; vm.setAudioDelay(v) } }
+    var pipOn by remember { mutableStateOf(vm.prefs.pipOnHome) }
     // Clear watch history asks for a second OK within 3 s.
     var confirmClear by remember { mutableStateOf(false) }
     LaunchedEffect(confirmClear) { if (confirmClear) { delay(3000); confirmClear = false } }
@@ -275,6 +280,36 @@ fun SettingsScreen(vm: AppViewModel) {
                     setLiveFormat(fmts[(i + 1) % fmts.size])
                 }
 
+                // Audio output (3.2, Android): Automatic (passthrough when the receiver supports it) or Always decode.
+                if (Platform.app.audioPassthrough) {
+                    SettingRow(
+                        "Audio output", if (audioOut == "decode") "Always decode (stereo / PCM)" else "Automatic (passthrough)",
+                        Modifier.onPreviewKeyEvent { ev ->
+                            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (ev.tv().keyCode) {
+                                AKey.KEYCODE_DPAD_LEFT -> { setAudioOut("auto"); true }
+                                AKey.KEYCODE_DPAD_RIGHT -> { setAudioOut("decode"); true }
+                                else -> false
+                            }
+                        },
+                    ) { setAudioOut(if (audioOut == "auto") "decode" else "auto") }
+                }
+                // Audio delay (3.2): ◀ ▶ in 50 ms steps, OK back to 0.
+                SettingRow(
+                    "Audio delay", delayLabel(audioDelay),
+                    Modifier.onPreviewKeyEvent { ev ->
+                        if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (ev.tv().keyCode) {
+                            AKey.KEYCODE_DPAD_LEFT -> { setDelay(audioDelay - 50); true }
+                            AKey.KEYCODE_DPAD_RIGHT -> { setDelay(audioDelay + 50); true }
+                            else -> false
+                        }
+                    },
+                ) { setDelay(0) }
+                if (Platform.app.pipSupported) {
+                    SettingRow(Platform.app.pipLabel, if (pipOn) "On" else "Off") { pipOn = !pipOn; vm.prefs.pipOnHome = pipOn }
+                }
+
                 GroupHeading("Library")
                 val regionSummary = when {
                     vm.myRegions.isEmpty() -> "All regions"
@@ -297,12 +332,15 @@ fun SettingsScreen(vm: AppViewModel) {
                         }
                     }
                 }
+                if (vm.providers.others().isNotEmpty()) SettingRow("Copy favorites from…", "Another provider") { vm.push(Screen.CarryOver(null)) }
                 SettingRow("Update playlist now", ago) { vm.refreshInBackground(showToast = true) }
                 SettingRow(if (confirmClear) "Press OK again to clear" else "Clear watch history", "") {
                     if (confirmClear) { confirmClear = false; vm.clearHistory() } else confirmClear = true
                 }
 
                 GroupHeading("Account")
+                val prov = vm.providers
+                SettingRow("Providers", (prov.active?.name ?: p?.name ?: "") + if (prov.list.size > 1) " · ${prov.list.size} saved" else "") { vm.push(Screen.Providers) }
                 SettingRow("Change login", p?.name ?: "") { vm.changeLogin() }
 
                 GroupHeading("App")
@@ -327,6 +365,13 @@ fun SettingsScreen(vm: AppViewModel) {
             }
         }
     }
+}
+
+/** "0 ms", "+150 ms (sound later)", "−200 ms (sound earlier)". */
+fun delayLabel(ms: Int): String = when {
+    ms == 0 -> "0 ms"
+    ms > 0 -> "+$ms ms · sound later"
+    else -> "−${-ms} ms · sound earlier"
 }
 
 /** Group heading in Settings: the Label style, 16 px above (none for the first) and 6 px below. */
