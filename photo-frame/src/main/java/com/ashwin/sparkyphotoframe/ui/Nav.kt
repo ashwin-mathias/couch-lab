@@ -1,11 +1,9 @@
 package com.ashwin.sparkyphotoframe.ui
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +14,7 @@ import com.ashwin.sparkyphotoframe.ui.screens.DiagnosticsScreen
 import com.ashwin.sparkyphotoframe.ui.screens.FreeSpaceScreen
 import com.ashwin.sparkyphotoframe.ui.screens.HomeScreen
 import com.ashwin.sparkyphotoframe.ui.screens.PickScreen
+import com.ashwin.sparkyphotoframe.ui.screens.PlayerScreen
 import com.ashwin.sparkyphotoframe.ui.screens.RenameScreen
 import com.ashwin.sparkyphotoframe.ui.screens.SetDetailScreen
 import com.ashwin.sparkyphotoframe.ui.screens.SettingsScreen
@@ -28,11 +27,8 @@ private const val SPACE = "space"
 @Composable
 fun FrameNav(vm: AppViewModel) {
     val nav = rememberNavController()
-    val ctx = LocalContext.current
     val sets by vm.sets.collectAsState()
     val limit by vm.storageLimitGb.collectAsState()
-    fun notYet(what: String) =
-        Toast.makeText(ctx, "$what arrives in the next update", Toast.LENGTH_SHORT).show()
 
     // "Make room" is its own screen, opened whenever the app needs to ask what to delete.
     val asking = vm.space != null
@@ -87,12 +83,27 @@ fun FrameNav(vm: AppViewModel) {
             SetDetailScreen(
                 set = sets.firstOrNull { it.id == id },
                 storageFull = vm.bytesUsed >= Library.limitBytes(limit),
-                onNotYet = ::notYet,
+                onPlay = { shuffle -> nav.navigate("play/$id?shuffle=$shuffle") },
                 onAdd = { nav.navigate("pick?setId=$id") },
                 onRename = { nav.navigate("rename/$id") },
                 onMakeRoom = { vm.askToResume(id) },
                 onTick = vm::refreshStorage,
                 onDelete = { vm.deleteSet(id) { nav.popBackStack() } },
+            )
+        }
+        composable(
+            "play/{id}?shuffle={shuffle}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("shuffle") { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0L
+            LaunchedEffect(id) { vm.markPlayed(id) }
+            PlayerScreen(
+                title = sets.firstOrNull { it.id == id }?.name.orEmpty(),
+                shuffle = entry.arguments?.getBoolean("shuffle") ?: false,
+                load = { vm.photosIn(id) },
             )
         }
         composable("rename/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

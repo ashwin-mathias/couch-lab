@@ -5,7 +5,7 @@ Shown on the TV as **Sparky Photo Gallery**; the code, package (`com.ashwin.spar
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
 Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
-**Status: Milestone 2 (sets and storage).** Pick photos on the phone into saved slideshows, add to a slideshow, rename, delete. Downloads carry on after a restart (WorkManager). A storage limit (1, 2, 4 or 8 GB) is kept by asking which slideshows to delete; nothing is ever deleted automatically. The player comes in M3.
+**Status: Milestone 3 (player).** Everything in M2, plus a full-screen slideshow: 10-second photos with a 1-second crossfade, OK to pause, Left/Right for previous/next, Up/Down for the info bar, screen kept on. Shuffle play shuffles once per round; new downloads join at the end of a round. Settings for timing, fit and transitions come in M4.
 
 ## Install on the TV (first time)
 

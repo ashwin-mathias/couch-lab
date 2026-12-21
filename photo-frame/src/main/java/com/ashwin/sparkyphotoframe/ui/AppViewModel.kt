@@ -272,6 +272,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- playing
+
+    /** Remembers when a set was last played (Make room suggests the least recently played first). */
+    fun markPlayed(setId: Long) = viewModelScope.launch {
+        frame.db.sets().markPlayed(setId, System.currentTimeMillis())
+    }
+
+    suspend fun photosIn(setId: Long) = frame.db.photos().photosIn(setId)
+
     // ---- sets and storage
 
     fun rename(id: Long, name: String, done: () -> Unit) = viewModelScope.launch {

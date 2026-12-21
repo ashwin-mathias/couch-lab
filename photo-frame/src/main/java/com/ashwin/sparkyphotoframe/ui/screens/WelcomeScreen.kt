@@ -41,7 +41,7 @@ fun WelcomeScreen(onSignIn: () -> Unit) {
             )
             Spacer(Modifier.width(64.dp))
             Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("Sparky Photo Gallery", fontSize = 44.sp, color = FrameColors.Text)
+                Text("Sparky Photo Gallery", fontSize = 44.sp, lineHeight = 54.sp, color = FrameColors.Text)
                 Text(
                     "Slideshows of your Google Photos on this TV. Pick photos on your phone; " +
                         "they're saved here and play even without internet.",
