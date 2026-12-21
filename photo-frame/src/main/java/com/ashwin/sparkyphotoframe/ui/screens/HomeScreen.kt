@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.ashwin.sparkyphotoframe.R
+import com.ashwin.sparkyphotoframe.ui.components.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -27,7 +32,7 @@ import com.ashwin.sparkyphotoframe.ui.components.FrameColors
 import com.ashwin.sparkyphotoframe.ui.components.FrameSizes
 import com.ashwin.sparkyphotoframe.ui.components.ScreenFrame
 
-/** Home: one row of large set covers, a "New slideshow" tile first, Settings at the top right. */
+/** Home: a grid of slideshow covers (4 across, 8 on screen), "New slideshow" first, a gear for Settings. */
 @Composable
 fun HomeScreen(
     sets: List<SetSummary>,
@@ -40,14 +45,15 @@ fun HomeScreen(
     ScreenFrame(title = null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Sparky Photo Gallery", fontSize = FrameSizes.Title, color = FrameColors.Text, modifier = Modifier.weight(1f))
-            FrameButton("Settings", onSettings)
+            IconButton(R.drawable.ic_settings, "Settings", onSettings)
         }
-        Spacer(Modifier.height(48.dp))
-        Text(if (sets.isEmpty()) "No slideshows yet" else "Your slideshows", fontSize = FrameSizes.Heading, color = FrameColors.Text)
-        Spacer(Modifier.height(4.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
-            contentPadding = PaddingValues(vertical = 24.dp, horizontal = 16.dp),
+        Spacer(Modifier.height(12.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
         ) {
             item {
                 CoverCard(
@@ -56,7 +62,8 @@ fun HomeScreen(
                     coverPath = null,
                     onClick = onNewSet,
                     modifier = Modifier.focusRequester(first),
-                    placeholder = { Text("+", fontSize = 72.sp, color = FrameColors.Accent) },
+                    width = TILE_W, height = TILE_H, small = true,
+                    placeholder = { Text("+", fontSize = 44.sp, color = FrameColors.Accent) },
                 )
             }
             items(sets, key = { it.id }) { s ->
@@ -65,17 +72,21 @@ fun HomeScreen(
                     subtitle = if (s.pendingCount > 0) "${s.photoCount} photos · ${s.pendingCount} downloading" else "${s.photoCount} photos",
                     coverPath = s.coverPath,
                     onClick = { onOpenSet(s.id) },
+                    width = TILE_W, height = TILE_H, small = true,
                 )
             }
-        }
-        if (sets.isEmpty()) {
-            Column(Modifier.padding(top = 24.dp)) {
-                Text(
-                    "Choose New slideshow, then pick photos in Google Photos on your phone. " +
-                        "You can open an album there and select all.",
-                    fontSize = FrameSizes.Body, color = FrameColors.TextDim,
-                )
+            if (sets.isEmpty()) {
+                item(span = { GridItemSpan(3) }) {
+                    Text(
+                        "No slideshows yet. Choose New slideshow, then pick photos in Google Photos on your phone. " +
+                            "You can open an album there and select all.",
+                        fontSize = FrameSizes.Body, color = FrameColors.TextDim, modifier = Modifier.padding(start = 12.dp, top = 8.dp),
+                    )
+                }
             }
         }
     }
 }
+
+private val TILE_W = 188.dp
+private val TILE_H = 106.dp

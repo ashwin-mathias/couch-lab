@@ -85,6 +85,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val sets: StateFlow<List<SetSummary>> =
         frame.library.sets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val slideshow: StateFlow<com.ashwin.sparkyphotoframe.data.SlideshowPrefs> =
+        frame.settings.slideshow.stateIn(viewModelScope, SharingStarted.Eagerly, com.ashwin.sparkyphotoframe.data.SlideshowPrefs())
     val storageLimitGb: StateFlow<Int> =
         frame.settings.storageLimitGb.stateIn(viewModelScope, SharingStarted.Eagerly, Settings.DEFAULT_LIMIT_GB)
 
@@ -287,6 +289,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (name.isNotBlank()) frame.library.rename(id, name)
         done()
     }
+
+    fun setSlideshow(p: com.ashwin.sparkyphotoframe.data.SlideshowPrefs) = viewModelScope.launch { frame.settings.setSlideshow(p) }
 
     /** Deletes every set after the user confirmed. */
     fun clearAll() = viewModelScope.launch {

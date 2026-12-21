@@ -10,7 +10,7 @@ plugins {
 
 // Every GitHub build gets a higher version so updates install over the old app.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-val appVersion = "0.4"
+val appVersion = "0.5"
 
 android {
     namespace = "com.ashwin.sparkyphotoframe"
