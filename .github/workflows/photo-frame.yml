@@ -40,6 +40,13 @@ jobs:
           fi
           echo "$PF_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/photo-frame.p12"
 
+      - name: Pick the release channel
+        # main -> photo-frame-latest (what the TVs use); any other branch -> photo-frame-test.
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then tag=photo-frame-latest; else tag=photo-frame-test; fi
+          echo "PF_RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "Release channel: $tag"
+
       - name: Build the app
         env:
           PF_KEYSTORE_PATH: ${{ runner.temp }}/photo-frame.p12
@@ -76,21 +83,23 @@ jobs:
             sparky-photo-frame.apk
             sparky-photo-frame.apk.sha256
 
-      # One rolling release, "photo-frame-latest", so the Downloader link never changes:
-      #   https://github.com/<repo>/releases/download/photo-frame-latest/sparky-photo-frame.apk
-      # It is a pre-release and never marked "latest", so Sparky IPTV's update check
-      # (releases/latest) and its download link can never pick it up.
+      # Two rolling pre-releases, so the Downloader links never change:
+      #   photo-frame-latest  (builds from main)      .../releases/download/photo-frame-latest/sparky-photo-frame.apk
+      #   photo-frame-test    (builds from branches)  .../releases/download/photo-frame-test/sparky-photo-frame.apk
+      # Both are pre-releases and never marked "latest", so Sparky IPTV's update check
+      # (releases/latest) and its download link can never pick them up.
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete photo-frame-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
-          gh release create photo-frame-latest sparky-photo-frame.apk sparky-photo-frame.apk.sha256 \
+          tag="$PF_RELEASE_TAG"
+          gh release delete "$tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create "$tag" sparky-photo-frame.apk sparky-photo-frame.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Sparky Photo Frame build $GITHUB_RUN_NUMBER" \
             --prerelease --latest=false \
             --notes "Install on Android TV with the Downloader app:
-          https://github.com/$GITHUB_REPOSITORY/releases/download/photo-frame-latest/sparky-photo-frame.apk
+          https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/sparky-photo-frame.apk
 
-          Built from $GITHUB_REF_NAME at $GITHUB_SHA. After the first install, use Check for update in the app."
+          Built from $GITHUB_REF_NAME at $GITHUB_SHA. After the first install, use Settings, Check for update."

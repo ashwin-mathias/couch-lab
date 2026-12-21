@@ -1,4 +1,4 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

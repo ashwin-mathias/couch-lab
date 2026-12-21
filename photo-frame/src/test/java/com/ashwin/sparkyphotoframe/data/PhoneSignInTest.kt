@@ -1,4 +1,4 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
