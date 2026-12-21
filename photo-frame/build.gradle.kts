@@ -21,11 +21,8 @@ android {
         versionCode = buildNumber
         versionName = "$appVersion (build $buildNumber)"
 
-        // OAuth client for the device-flow test (Option B). Comes from GitHub secrets, never from source.
-        // Option A needs no client ID in code: Google matches the package name and signing key.
-        buildConfigField("String", "TV_CLIENT_ID", quoted(System.getenv("PF_OAUTH_CLIENT_ID_TV")))
-        buildConfigField("String", "TV_CLIENT_SECRET", quoted(System.getenv("PF_OAUTH_CLIENT_SECRET_TV")))
-        // Option A2 test: a "Web application" client, passed to Play services as the server client.
+        // The "Web application" OAuth client used for sign-in on the phone (docs/auth-decision.md).
+        // Comes from GitHub secrets, never from source.
         buildConfigField("String", "WEB_CLIENT_ID", quoted(System.getenv("PF_OAUTH_CLIENT_ID_WEB")))
         buildConfigField("String", "WEB_CLIENT_SECRET", quoted(System.getenv("PF_OAUTH_CLIENT_SECRET_WEB")))
     }
@@ -49,7 +46,7 @@ android {
 
     buildTypes {
         release {
-            // The spike keeps R8 off so nothing breaks in the auth library; M1 turns it on.
+            // The spike keeps R8 off; M1 turns it on.
             isMinifyEnabled = false
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
@@ -89,8 +86,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    // Option A: Google Identity Services AuthorizationClient (Play services holds the credential).
-    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
 

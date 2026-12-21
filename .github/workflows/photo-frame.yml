@@ -46,8 +46,6 @@ jobs:
           PF_KEYSTORE_PASSWORD: ${{ secrets.PF_KEYSTORE_PASSWORD }}
           PF_KEY_ALIAS: ${{ secrets.PF_KEY_ALIAS }}
           PF_KEY_PASSWORD: ${{ secrets.PF_KEY_PASSWORD }}
-          PF_OAUTH_CLIENT_ID_TV: ${{ secrets.PF_OAUTH_CLIENT_ID_TV }}
-          PF_OAUTH_CLIENT_SECRET_TV: ${{ secrets.PF_OAUTH_CLIENT_SECRET_TV }}
           PF_OAUTH_CLIENT_ID_WEB: ${{ secrets.PF_OAUTH_CLIENT_ID_WEB }}
           PF_OAUTH_CLIENT_SECRET_WEB: ${{ secrets.PF_OAUTH_CLIENT_SECRET_WEB }}
         run: |

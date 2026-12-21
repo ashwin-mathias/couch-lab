@@ -1,6 +1,6 @@
 # Auth decision (Milestone 0)
 
-Status: **Option B ruled out. Option A blocked for the Android client type; testing A2 (Web client).**
+Status: **Options A, A2 and B are blocked by Google. Option C (sign in on the phone's browser) passed a manual test; build 6 tests it in the app.**
 Last updated: 2026-12-21.
 
 ## The question
@@ -48,12 +48,33 @@ phone, and show the downloaded photos. It shows a log on the right with each res
     say which client types are allowed; this is the observed behaviour.
 - **Option B:** `invalid_scope: Invalid device flow scope`, as the docs say. Ruled out.
 
-### Next test: Option A2 (build 4)
+### Option A2, Google TV dongle, build 5 (2026-12-21)
 
-Same Play services sign-in, but naming a **Web application** OAuth client as the server client
-(`requestOfflineAccess(webClientId)`). If Google allows the scope for a Web client, Play services
-returns a one-time code that the spike swaps for a token with the Web client's secret.
-Needs secrets `PF_OAUTH_CLIENT_ID_WEB` and `PF_OAUTH_CLIENT_SECRET_WEB`.
+Same Play services sign-in, naming a **Web application** client with `requestOfflineAccess(webClientId)`.
+Result: **the same error** ("This OAuth client is not permitted to request … photospicker.mediaitems.readonly",
+flowName=GeneralOAuthFlow). So Google refuses the Picker scope in the on-device Play services flow
+whichever client is named.
+
+### Browser sign-in on the iPhone (manual, 2026-12-21)
+
+Google's normal web sign-in URL (`accounts.google.com/o/oauth2/v2/auth`), Web client,
+`redirect_uri=http://localhost`, Picker scope, opened in Safari: **consent screen shown and accepted
+(pass).** The Picker scope is allowed for a Web client in a browser.
+
+### Option C: sign in on the phone (build 6)
+
+1. The TV opens a one-shot listener on the home network (port 8787) and shows a QR code for Google's
+   web sign-in: Web client, `access_type=offline`, PKCE (S256), and `state = <tv-ip>:8787~<random>`.
+2. Google sends the phone to `https://ashwin-mathias.github.io/couch-lab/signin.html` (source:
+   `photo-frame/pages/signin.html`). The page forwards the phone to `http://<tv-ip>:8787/cb` with the
+   code, only if the address is a private home-network address.
+3. The TV checks the random value, swaps the code for tokens at `oauth2.googleapis.com` (with the PKCE
+   verifier, which never leaves the TV), and stores the refresh token encrypted with an AES-GCM key in
+   the Android Keystore. Sign out revokes the token at Google and deletes it and the photos.
+
+Trade-offs: the Web client secret ships in the APK (Google treats installed-app secrets as not secret;
+PKCE means a stolen code alone is useless). The TV still talks only to Google; the helper page is only
+visited by the phone.
 
 ### Shield
 
@@ -61,6 +82,6 @@ _Not tested yet._
 
 ## Decision
 
-_Pending._ If A works, the app uses A only: no refresh token on the device, no
-client secret in the APK, and the Tink dependency isn't needed. The TV OAuth client and its two
-secrets can then be deleted.
+_Pending build 6 on the device._ If Option C works, the app uses C only: Play services auth and the
+TV OAuth client (and its two secrets) are no longer needed and can be deleted. Ashwin approved
+building C on 2026-12-21.

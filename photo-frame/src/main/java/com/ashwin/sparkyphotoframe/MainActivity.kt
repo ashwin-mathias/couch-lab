@@ -6,8 +6,6 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -59,13 +57,13 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * M0 spike: sign in (Option A or B), pick photos on the phone, download them, show them.
+ * M0 spike: sign in on the phone, pick photos on the phone, download them, show them.
  * Throwaway code; the real app starts in M1.
  */
 class MainActivity : ComponentActivity() {
     private sealed interface Screen {
         data object Home : Screen
-        data class DeviceCode(val code: DeviceFlow.Code) : Screen
+        data class SignIn(val qr: ImageBitmap) : Screen
         data class Picking(val qr: ImageBitmap, val uri: String, val status: String) : Screen
         data class Viewer(val files: List<File>) : Screen
     }
@@ -74,40 +72,23 @@ class MainActivity : ComponentActivity() {
     private var status by mutableStateOf("Not signed in")
     private var busy by mutableStateOf(false)
 
-    /** Short-lived access token, in memory only. */
-    private var token: String? = null
-    private var tokenSource = ""
+    /** True when an encrypted refresh token is stored. Access tokens are fetched fresh and kept in memory only. */
+    private var signedIn by mutableStateOf(false)
     private var job: Job? = null
     private var pendingUpdate: File? = null
-    private var pendingOption = "A"
-
-    private val consent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
-        SpikeLog.add("Option A: consent screen closed (result code ${res.resultCode})")
-        lifecycleScope.launch {
-            runCatching { GoogleAuth.fromConsentResult(this@MainActivity, res.data) }
-                .onSuccess { if (it is GoogleAuth.Outcome.Token) signedIn(it.accessToken, "$pendingOption (after Google's screen)") }
-                .onFailure { fail("Option $pendingOption after consent", it) }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}; Web client set = ${BuildConfig.WEB_CLIENT_ID.isNotBlank()}, TV client set = ${BuildConfig.TV_CLIENT_ID.isNotBlank()}")
-        // Does Option A remember the sign-in after a restart, with no screen shown?
-        lifecycleScope.launch {
-            runCatching { GoogleAuth.authorize(this@MainActivity) }
-                .onSuccess {
-                    if (it is GoogleAuth.Outcome.Token) signedIn(it.accessToken, "A (remembered, no screen shown)")
-                    else SpikeLog.add("Option A: not signed in yet")
-                }
-                .onFailure { SpikeLog.add("Option A silent check failed: ${it.javaClass.simpleName}: ${it.message}") }
-        }
+        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}; Web client set = ${BuildConfig.WEB_CLIENT_ID.isNotBlank()}")
+        signedIn = TokenStore.load(this) != null
+        status = if (signedIn) "Signed in (remembered from last time)" else "Not signed in"
+        SpikeLog.add(if (signedIn) "Found a stored sign-in" else "No stored sign-in")
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 Box(Modifier.fillMaxSize().background(Color(0xFF111214))) {
                     when (val s = screen) {
                         Screen.Home -> Home()
-                        is Screen.DeviceCode -> DeviceCodeScreen(s.code)
+                        is Screen.SignIn -> SignInScreen(s.qr)
                         is Screen.Picking -> PickingScreen(s)
                         is Screen.Viewer -> ViewerScreen(s.files)
                     }
@@ -123,13 +104,6 @@ class MainActivity : ComponentActivity() {
     }
 
     // ---------------------------------------------------------------- actions
-
-    private fun signedIn(t: String, how: String) {
-        token = t
-        tokenSource = how
-        status = "Signed in with Option $how"
-        SpikeLog.add("Signed in: Option $how")
-    }
 
     private fun fail(what: String, e: Throwable) {
         if (e is CancellationException) return
@@ -147,33 +121,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun signInA(viaWebClient: Boolean) = run(if (viaWebClient) "Option A2" else "Option A") {
-        val name = if (viaWebClient) "A2" else "A"
-        pendingOption = name
-        SpikeLog.add("Option $name: asking Play services")
-        when (val o = GoogleAuth.authorize(this, viaWebClient)) {
-            is GoogleAuth.Outcome.Token -> signedIn(o.accessToken, "$name (no screen needed)")
-            is GoogleAuth.Outcome.NeedsConsent -> {
-                SpikeLog.add("Option $name: showing Google's consent screen")
-                consent.launch(IntentSenderRequest.Builder(o.intent.intentSender).build())
-            }
-        }
-    }
-
-    private fun signInB() = run("Option B") {
-        SpikeLog.add("Option B: asking Google for a device code")
-        val code = DeviceFlow.start()
-        SpikeLog.add("Option B: got a code; waiting for approval on the phone")
-        screen = Screen.DeviceCode(code)
+    private fun signIn() = run("Sign-in") {
+        val p = PhoneSignIn.start()
+        SpikeLog.add("Phone sign-in: waiting for the phone (TV at ${p.tvAddress})")
+        screen = Screen.SignIn(qrBitmap(p.authUrl))
         try {
-            signedIn(DeviceFlow.waitForToken(code), "B (phone code)")
+            PhoneSignIn.finish(p, this)
+            signedIn = true
+            status = "Signed in"
         } finally {
             screen = Screen.Home
         }
     }
 
+    private fun signOut() = run("Sign out") {
+        PhoneSignIn.signOut(this)
+        photoDir(this).deleteRecursively()
+        signedIn = false
+        status = "Signed out; downloaded photos deleted"
+        SpikeLog.add(status)
+    }
+
     private fun pick() = run("Picking") {
-        val t = token ?: error("Sign in first")
+        val t = PhoneSignIn.accessToken(this) ?: error("Sign in first")
+        SpikeLog.add("Got a fresh access token from the stored sign-in")
         val api = PickerApi({ t })
         val session = api.createSession()
         SpikeLog.add("Picker session created (poll every ${session.pollIntervalSec}s, timeout ${session.timeoutSec.toInt()}s)")
@@ -243,20 +214,17 @@ class MainActivity : ComponentActivity() {
                 Text("Sign-in test (M0) · ${BuildConfig.VERSION_NAME}", fontSize = 14.sp, color = Color(0xFFAAAAAA))
                 Text(status, fontSize = 16.sp, color = Color(0xFFF2C14E))
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { signInA(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().focusRequester(first)) {
-                    Text("1. Sign in with this TV's Google account")
+                Button(onClick = ::signIn, enabled = !busy, modifier = Modifier.fillMaxWidth().focusRequester(first)) {
+                    Text("1. Sign in on my phone")
                 }
-                Button(onClick = { signInA(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text("1b. Same, through the Web client")
-                }
-                Button(onClick = ::signInB, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text("2. Sign in with a code on my phone")
-                }
-                Button(onClick = ::pick, enabled = !busy && token != null, modifier = Modifier.fillMaxWidth()) {
-                    Text("3. Pick photos on my phone")
+                Button(onClick = ::pick, enabled = !busy && signedIn, modifier = Modifier.fillMaxWidth()) {
+                    Text("2. Pick photos on my phone")
                 }
                 Button(onClick = ::showSaved, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text("4. Show downloaded photos")
+                    Text("3. Show downloaded photos")
+                }
+                Button(onClick = ::signOut, enabled = !busy && signedIn, modifier = Modifier.fillMaxWidth()) {
+                    Text("Sign out")
                 }
                 Button(onClick = ::update, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Check for update")
@@ -273,10 +241,14 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun DeviceCodeScreen(code: DeviceFlow.Code) {
+    private fun SignInScreen(qr: ImageBitmap) {
         BackHandler { job?.cancel(); screen = Screen.Home }
-        val qr = remember(code) { qrBitmap(code.url) }
-        CodeLayout(qr, "On your phone, open ${code.url}\nand enter this code:", code.userCode, "Waiting for approval… (Back to cancel)")
+        CodeLayout(
+            qr,
+            "Scan with your phone to sign in to Google.\nYour phone must be on the same Wi-Fi as the TV.",
+            "After you allow access, your phone shows \"Done\".",
+            "Waiting for your phone…  (Back to cancel)",
+        )
     }
 
     @Composable
