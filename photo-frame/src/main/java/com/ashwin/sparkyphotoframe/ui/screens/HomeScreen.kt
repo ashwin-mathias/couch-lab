@@ -44,10 +44,10 @@ fun HomeScreen(
         }
         Spacer(Modifier.height(48.dp))
         Text(if (sets.isEmpty()) "No slideshows yet" else "Your slideshows", fontSize = FrameSizes.Heading, color = FrameColors.Text)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(4.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(28.dp),
-            contentPadding = PaddingValues(vertical = 16.dp, horizontal = 4.dp),
+            contentPadding = PaddingValues(vertical = 24.dp, horizontal = 16.dp),
         ) {
             item {
                 CoverCard(

@@ -105,6 +105,9 @@ interface SetDao {
     @Query("UPDATE PhotoSet SET name = :name, updatedAt = :now WHERE id = :id")
     suspend fun rename(id: Long, name: String, now: Long)
 
+    @Query("UPDATE PhotoSet SET lastPlayedAt = :now WHERE id = :id")
+    suspend fun markPlayed(id: Long, now: Long)
+
     @Query("UPDATE PhotoSet SET updatedAt = :now WHERE id = :id")
     suspend fun touch(id: Long, now: Long)
 
@@ -114,6 +117,9 @@ interface SetDao {
 
 @Dao
 interface PhotoDao {
+    @Query("SELECT * FROM Photo WHERE setId = :setId ORDER BY position")
+    suspend fun photosIn(setId: Long): List<Photo>
+
     /** Returns -1 when the photo is already in the set. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPhoto(photo: Photo): Long

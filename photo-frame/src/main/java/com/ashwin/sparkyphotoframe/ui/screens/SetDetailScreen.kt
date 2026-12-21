@@ -29,12 +29,12 @@ import com.ashwin.sparkyphotoframe.ui.components.FrameColors
 import com.ashwin.sparkyphotoframe.ui.components.FrameSizes
 import com.ashwin.sparkyphotoframe.ui.components.ScreenFrame
 
-/** One set: Play, Shuffle play, Add photos, Rename, Delete, and download progress. Play arrives in M3. */
+/** One set: Play, Shuffle play, Add photos, Rename, Delete, and download progress.  */
 @Composable
 fun SetDetailScreen(
     set: SetSummary?,
     storageFull: Boolean,
-    onNotYet: (String) -> Unit,
+    onPlay: (shuffle: Boolean) -> Unit,
     onAdd: () -> Unit,
     onRename: () -> Unit,
     onMakeRoom: () -> Unit,
@@ -54,7 +54,7 @@ fun SetDetailScreen(
             }
             Row {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CoverCard(title = "${set.photoCount} photos", subtitle = mb(set.bytes), coverPath = set.coverPath, onClick = { onNotYet("Play") },
+                    CoverCard(title = "${set.photoCount} photos", subtitle = mb(set.bytes), coverPath = set.coverPath, onClick = { onPlay(false) },
                         modifier = Modifier.width(CARD_W).height(CARD_H + 64.dp))
                     if (set.pendingCount > 0) {
                         if (storageFull) {
@@ -67,8 +67,8 @@ fun SetDetailScreen(
                 }
                 Spacer(Modifier.width(48.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    FrameButton("Play", { onNotYet("Play") }, Modifier.width(320.dp).focusRequester(play))
-                    FrameButton("Shuffle play", { onNotYet("Shuffle play") }, Modifier.width(320.dp))
+                    FrameButton("Play", { onPlay(false) }, Modifier.width(320.dp).focusRequester(play))
+                    FrameButton("Shuffle play", { onPlay(true) }, Modifier.width(320.dp))
                     FrameButton("Add photos", onAdd, Modifier.width(320.dp))
                     FrameButton("Rename", onRename, Modifier.width(320.dp))
                     FrameButton("Delete", { confirmDelete = true }, Modifier.width(320.dp), danger = true)
