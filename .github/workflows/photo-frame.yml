@@ -59,7 +59,7 @@ jobs:
 
       - name: Name the app file and check it
         run: |
-          cp photo-frame/build/outputs/apk/release/photo-frame-release.apk sparky-photo-frame.apk
+          cp photo-frame/build/outputs/apk/release/*-release.apk sparky-photo-frame.apk
           # The app checks this before it installs an update.
           sha256sum sparky-photo-frame.apk | cut -d' ' -f1 > sparky-photo-frame.apk.sha256
           # The SHA-1 below must match the one in the Google Cloud "Android" OAuth client.
