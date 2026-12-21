@@ -79,12 +79,15 @@ class MainActivity : ComponentActivity() {
     private var tokenSource = ""
     private var job: Job? = null
     private var pendingUpdate: File? = null
+    private var pendingOption = "A"
 
     private val consent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         SpikeLog.add("Option A: consent screen closed (result code ${res.resultCode})")
-        runCatching { GoogleAuth.fromConsentResult(this, res.data) }
-            .onSuccess { if (it is GoogleAuth.Outcome.Token) signedIn(it.accessToken, "A (this TV's Google account)") }
-            .onFailure { fail("Option A after consent", it) }
+        lifecycleScope.launch {
+            runCatching { GoogleAuth.fromConsentResult(this@MainActivity, res.data) }
+                .onSuccess { if (it is GoogleAuth.Outcome.Token) signedIn(it.accessToken, "$pendingOption (after Google's screen)") }
+                .onFailure { fail("Option $pendingOption after consent", it) }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,12 +147,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun signInA() = run("Option A") {
-        SpikeLog.add("Option A: asking Play services")
-        when (val o = GoogleAuth.authorize(this)) {
-            is GoogleAuth.Outcome.Token -> signedIn(o.accessToken, "A (no screen needed)")
+    private fun signInA(viaWebClient: Boolean) = run(if (viaWebClient) "Option A2" else "Option A") {
+        val name = if (viaWebClient) "A2" else "A"
+        pendingOption = name
+        SpikeLog.add("Option $name: asking Play services")
+        when (val o = GoogleAuth.authorize(this, viaWebClient)) {
+            is GoogleAuth.Outcome.Token -> signedIn(o.accessToken, "$name (no screen needed)")
             is GoogleAuth.Outcome.NeedsConsent -> {
-                SpikeLog.add("Option A: showing Google's consent screen")
+                SpikeLog.add("Option $name: showing Google's consent screen")
                 consent.launch(IntentSenderRequest.Builder(o.intent.intentSender).build())
             }
         }
@@ -238,8 +243,11 @@ class MainActivity : ComponentActivity() {
                 Text("Sign-in test (M0) · ${BuildConfig.VERSION_NAME}", fontSize = 14.sp, color = Color(0xFFAAAAAA))
                 Text(status, fontSize = 16.sp, color = Color(0xFFF2C14E))
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = ::signInA, enabled = !busy, modifier = Modifier.fillMaxWidth().focusRequester(first)) {
+                Button(onClick = { signInA(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().focusRequester(first)) {
                     Text("1. Sign in with this TV's Google account")
+                }
+                Button(onClick = { signInA(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("1b. Same, through the Web client")
                 }
                 Button(onClick = ::signInB, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("2. Sign in with a code on my phone")

@@ -25,6 +25,9 @@ android {
         // Option A needs no client ID in code: Google matches the package name and signing key.
         buildConfigField("String", "TV_CLIENT_ID", quoted(System.getenv("PF_OAUTH_CLIENT_ID_TV")))
         buildConfigField("String", "TV_CLIENT_SECRET", quoted(System.getenv("PF_OAUTH_CLIENT_SECRET_TV")))
+        // Option A2 test: a "Web application" client, passed to Play services as the server client.
+        buildConfigField("String", "WEB_CLIENT_ID", quoted(System.getenv("PF_OAUTH_CLIENT_ID_WEB")))
+        buildConfigField("String", "WEB_CLIENT_SECRET", quoted(System.getenv("PF_OAUTH_CLIENT_SECRET_WEB")))
     }
 
     // The signing key lives in GitHub Actions secrets (never in the repo). It must never change,

@@ -1,6 +1,6 @@
 # Auth decision (Milestone 0)
 
-Status: **Option A chosen on paper; waiting for the Shield test to confirm.**
+Status: **Option B ruled out. Option A blocked for the Android client type; testing A2 (Web client).**
 Last updated: 2026-12-21.
 
 ## The question
@@ -35,18 +35,32 @@ password into the app?
 The throwaway app has four steps on one screen: sign in with A, sign in with B, pick photos on the
 phone, and show the downloaded photos. It shows a log on the right with each result (no tokens or links).
 
-## Result on the Shield
+## Results on the device
 
-_To fill in after Ashwin's test:_
+### Google TV 4K dongle, build 3 (2026-12-21)
 
-- Option A consent screen shown and usable with the remote: ☐ yes ☐ no
-- Option A token received with the Picker scope: ☐ yes ☐ no
-- Option A remembered after the app was closed and reopened: ☐ yes ☐ no
-- Option B: Google's answer:
-- Picked 3 photos on the iPhone, downloaded and shown on the TV: ☐ yes ☐ no
+- **Option A:** Google's sign-in screen opened on the TV, with the TV's account, and worked with the
+  remote. Google then blocked it: *"Access blocked: Sparky Photo Frame's request is invalid. Error 400:
+  invalid_request."* Error details: *"This OAuth client is not permitted to request the following
+  scopes: [https://www.googleapis.com/auth/photospicker.mediaitems.readonly]. flowName=GeneralOAuthFlow"*.
+  The app got `ApiException 16` (cancelled) when the screen closed.
+  - So the **Android** OAuth client type is refused for the Picker scope. Google's Picker docs don't
+    say which client types are allowed; this is the observed behaviour.
+- **Option B:** `invalid_scope: Invalid device flow scope`, as the docs say. Ruled out.
+
+### Next test: Option A2 (build 4)
+
+Same Play services sign-in, but naming a **Web application** OAuth client as the server client
+(`requestOfflineAccess(webClientId)`). If Google allows the scope for a Web client, Play services
+returns a one-time code that the spike swaps for a token with the Web client's secret.
+Needs secrets `PF_OAUTH_CLIENT_ID_WEB` and `PF_OAUTH_CLIENT_SECRET_WEB`.
+
+### Shield
+
+_Not tested yet._
 
 ## Decision
 
-_Pending the Shield result._ If A works, the app uses A only: no refresh token on the device, no
+_Pending._ If A works, the app uses A only: no refresh token on the device, no
 client secret in the APK, and the Tink dependency isn't needed. The TV OAuth client and its two
 secrets can then be deleted.
