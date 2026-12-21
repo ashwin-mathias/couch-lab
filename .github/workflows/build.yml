@@ -7,6 +7,9 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**.md'
+      # The photo frame app has its own workflow (photo-frame.yml).
+      - 'photo-frame/**'
+      - '.github/workflows/photo-frame.yml'
   workflow_dispatch:
     inputs:
       release:
