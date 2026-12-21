@@ -1,6 +1,6 @@
 # Auth decision (Milestone 0)
 
-Status: **Options A, A2 and B are blocked by Google. Option C (sign in on the phone's browser) passed a manual test; build 6 tests it in the app.**
+Status: **Option C (sign in on the phone) works on the Google TV dongle. Options A, A2 and B are blocked by Google. Shield test pending.**
 Last updated: 2026-12-21.
 
 ## The question
@@ -80,12 +80,21 @@ Trade-offs: the Web client secret ships in the APK (Google treats installed-app 
 PKCE means a stolen code alone is useless). The TV still talks only to Google; the helper page is only
 visited by the phone.
 
+### Option C, Google TV dongle, build 10 (2026-12-21)
+
+- Sign-in on the iPhone: **works.** Refresh token stored (encrypted), Picker scope granted.
+  (Builds 6–9 first hit `redirect_uri_mismatch` for about 25 minutes after the redirect address was
+  saved; with nothing changed it then worked, most likely Google's delay in applying it. Build 6 also
+  had a bug where Back kept the listener open, fixed in build 7.)
+- Picked photos on the iPhone, downloaded and shown on the TV: **works.**
+- Remembered after Force stop and reopen: _pending._
+
 ### Shield
 
 _Not tested yet._
 
 ## Decision
 
-_Pending build 6 on the device._ If Option C works, the app uses C only: Play services auth and the
+**Option C**, confirmed on the Google TV dongle (Shield pending). The app uses C only: Play services auth and the
 TV OAuth client (and its two secrets) are no longer needed and can be deleted. Ashwin approved
 building C on 2026-12-21.
