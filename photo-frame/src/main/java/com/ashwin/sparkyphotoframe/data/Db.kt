@@ -59,8 +59,10 @@ interface SetDao {
         SELECT s.id, s.name, s.updatedAt, s.lastPlayedAt,
                (SELECT COUNT(*) FROM Photo p WHERE p.setId = s.id) AS photoCount,
                (SELECT IFNULL(SUM(p.bytes), 0) FROM Photo p WHERE p.setId = s.id) AS bytes,
-               (SELECT p.localPath FROM Photo p WHERE p.setId = s.id
-                ORDER BY (p.id = s.coverPhotoId) DESC, p.position LIMIT 1) AS coverPath
+               COALESCE(
+                   (SELECT c.localPath FROM Photo c WHERE c.id = s.coverPhotoId),
+                   (SELECT f.localPath FROM Photo f WHERE f.setId = s.id ORDER BY f.position LIMIT 1)
+               ) AS coverPath
         FROM PhotoSet s ORDER BY s.updatedAt DESC
         """
     )
