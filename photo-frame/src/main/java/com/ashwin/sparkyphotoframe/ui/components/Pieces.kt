@@ -18,10 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -30,6 +35,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -98,12 +104,15 @@ fun CoverCard(
     coverPath: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    width: androidx.compose.ui.unit.Dp = CARD_W,
+    height: androidx.compose.ui.unit.Dp = CARD_H,
+    small: Boolean = false,
     placeholder: @Composable () -> Unit = {},
 ) {
-    Column(modifier.width(CARD_W)) {
+    Column(modifier.width(width)) {
         Surface(
             onClick = onClick,
-            modifier = Modifier.size(CARD_W, CARD_H),
+            modifier = Modifier.size(width, height),
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = FrameColors.Surface,
@@ -118,9 +127,10 @@ fun CoverCard(
                 else placeholder()
             }
         }
-        Text(title, fontSize = FrameSizes.Body, color = FrameColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp))
-        Text(subtitle, fontSize = FrameSizes.Small, color = FrameColors.TextDim, maxLines = 1)
+        Text(title, fontSize = if (small) FrameSizes.Small else FrameSizes.Body, color = FrameColors.Text, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (small) 8.dp else 12.dp))
+        Text(subtitle, fontSize = if (small) 15.sp else FrameSizes.Small, color = FrameColors.TextDim, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -186,3 +196,26 @@ fun ScreenFrame(title: String?, content: @Composable () -> Unit) {
     }
 }
 
+
+/** A round icon button (the gear on Home). Yellow when the remote is on it. */
+@Composable
+fun IconButton(icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(56.dp).onFocusChanged { focused = it.isFocused },
+        shape = ClickableSurfaceDefaults.shape(androidx.compose.foundation.shape.CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = FrameColors.Surface,
+            focusedContainerColor = FrameColors.Accent,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Image(
+                painterResource(icon), description, Modifier.size(32.dp),
+                colorFilter = ColorFilter.tint(if (focused) Color(0xFF1A1400) else FrameColors.Text),
+            )
+        }
+    }
+}

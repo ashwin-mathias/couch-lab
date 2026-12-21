@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.ashwin.sparkyphotoframe.data.Photo
+import com.ashwin.sparkyphotoframe.data.SlideshowPrefs
 import com.ashwin.sparkyphotoframe.ui.components.FrameColors
 import com.ashwin.sparkyphotoframe.ui.components.FrameSizes
 import kotlinx.coroutines.Dispatchers
@@ -50,9 +51,6 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 
-/** How long each photo shows (M4 makes this a setting) and the crossfade between photos. */
-private const val SHOW_MS = 10_000L
-private const val FADE_MS = 1_000
 
 /**
  * Full-screen slideshow. Remote: OK or Play/Pause pauses, Right/Left (or Next/Previous) moves,
@@ -60,7 +58,7 @@ private const val FADE_MS = 1_000
  * [load] is called again at the end of each round so newly downloaded photos join in.
  */
 @Composable
-fun PlayerScreen(title: String, shuffle: Boolean, load: suspend () -> List<Photo>) {
+fun PlayerScreen(title: String, shuffle: Boolean, prefs: SlideshowPrefs, load: suspend () -> List<Photo>) {
     var photos by remember { mutableStateOf<List<Photo>?>(null) }
     var index by remember { mutableIntStateOf(0) }
     var paused by remember { mutableStateOf(false) }
@@ -89,7 +87,7 @@ fun PlayerScreen(title: String, shuffle: Boolean, load: suspend () -> List<Photo
         val p = list[index.mod(list.size)]
         if (shown?.first != p.id) decode(p.localPath)?.let { shown = p.id to it }
         if (paused) return@LaunchedEffect
-        delay(SHOW_MS)
+        delay(prefs.seconds * 1_000L)
         advance(list.size, index, forward = true) { next, wrapped ->
             if (wrapped) {
                 val fresh = load()
@@ -148,8 +146,8 @@ fun PlayerScreen(title: String, shuffle: Boolean, load: suspend () -> List<Photo
                 "No photos here yet. If they're still downloading, try again in a minute.",
                 fontSize = FrameSizes.Body, color = FrameColors.TextDim, modifier = Modifier.align(Alignment.Center),
             )
-            else -> Crossfade(targetState = shown, animationSpec = tween(FADE_MS), label = "photo") { s ->
-                if (s != null) Image(s.second, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else -> Crossfade(targetState = shown, animationSpec = tween(prefs.transition.fadeMs), label = "photo") { s ->
+                if (s != null) Image(s.second, null, Modifier.fillMaxSize(), contentScale = if (prefs.fill) ContentScale.Crop else ContentScale.Fit)
             }
         }
         AnimatedVisibility(

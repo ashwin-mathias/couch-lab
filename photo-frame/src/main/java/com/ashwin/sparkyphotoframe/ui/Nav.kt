@@ -29,6 +29,7 @@ fun FrameNav(vm: AppViewModel) {
     val nav = rememberNavController()
     val sets by vm.sets.collectAsState()
     val limit by vm.storageLimitGb.collectAsState()
+    val slideshow by vm.slideshow.collectAsState()
 
     // "Make room" is its own screen, opened whenever the app needs to ask what to delete.
     val asking = vm.space != null
@@ -102,7 +103,8 @@ fun FrameNav(vm: AppViewModel) {
             LaunchedEffect(id) { vm.markPlayed(id) }
             PlayerScreen(
                 title = sets.firstOrNull { it.id == id }?.name.orEmpty(),
-                shuffle = entry.arguments?.getBoolean("shuffle") ?: false,
+                shuffle = (entry.arguments?.getBoolean("shuffle") ?: false) || slideshow.alwaysShuffle,
+                prefs = slideshow,
                 load = { vm.photosIn(id) },
             )
         }
@@ -135,6 +137,8 @@ fun FrameNav(vm: AppViewModel) {
                 onCheckUpdate = { vm.checkForUpdate() },
                 onDiagnostics = { nav.navigate("diagnostics") },
                 onClearAll = { vm.clearAll() },
+                slideshow = slideshow,
+                onSlideshow = { vm.setSlideshow(it) },
                 onSignOut = { vm.signOut { nav.navigate("welcome") { popUpTo(nav.graph.id) { inclusive = true } } } },
             )
         }

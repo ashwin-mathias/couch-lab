@@ -2,6 +2,7 @@ package com.ashwin.sparkyphotoframe.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +17,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.ashwin.sparkyphotoframe.BuildConfig
+import com.ashwin.sparkyphotoframe.data.Settings
+import com.ashwin.sparkyphotoframe.data.SlideshowPrefs
+import com.ashwin.sparkyphotoframe.data.Transition
 import com.ashwin.sparkyphotoframe.ui.components.ConfirmOverlay
 import com.ashwin.sparkyphotoframe.ui.components.ScreenFrame
 import com.ashwin.sparkyphotoframe.ui.components.SettingRow
@@ -31,6 +35,8 @@ fun SettingsScreen(
     onDiagnostics: () -> Unit,
     onClearAll: () -> Unit,
     onSignOut: () -> Unit,
+    slideshow: SlideshowPrefs,
+    onSlideshow: (SlideshowPrefs) -> Unit,
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -38,8 +44,31 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { onRefresh(); runCatching { first.requestFocus() } }
     Box(Modifier.fillMaxSize()) {
         ScreenFrame(title = "Settings") {
-            LazyColumn(Modifier.width(900.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { SettingRow("Storage used", "${mb(bytesUsed)} of $limitGb GB", onRefresh, Modifier.focusRequester(first)) }
+            LazyColumn(Modifier.width(900.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    val c = Settings.SECONDS_CHOICES
+                    val label = if (slideshow.seconds >= 60) "1 minute" else "${slideshow.seconds} seconds"
+                    SettingRow("Time per photo", label, {
+                        onSlideshow(slideshow.copy(seconds = c[(c.indexOf(slideshow.seconds) + 1) % c.size]))
+                    }, Modifier.focusRequester(first))
+                }
+                item {
+                    SettingRow("Photo size", if (slideshow.fill) "Fill the screen (edges cropped)" else "Fit (whole photo)", {
+                        onSlideshow(slideshow.copy(fill = !slideshow.fill))
+                    })
+                }
+                item {
+                    val t = Transition.entries
+                    SettingRow("Transition", slideshow.transition.label, {
+                        onSlideshow(slideshow.copy(transition = t[(slideshow.transition.ordinal + 1) % t.size]))
+                    })
+                }
+                item {
+                    SettingRow("Always shuffle", if (slideshow.alwaysShuffle) "On" else "Off", {
+                        onSlideshow(slideshow.copy(alwaysShuffle = !slideshow.alwaysShuffle))
+                    })
+                }
+                item { SettingRow("Storage used", "${mb(bytesUsed)} of $limitGb GB", onRefresh) }
                 item { SettingRow("Storage limit", "$limitGb GB  (press to change)", onNextLimit) }
                 item { SettingRow("Delete all slideshows", "Frees all space; photos stay in Google Photos", { confirmClear = true }) }
                 item { SettingRow("Check for update", updateStatus ?: "", onCheckUpdate) }

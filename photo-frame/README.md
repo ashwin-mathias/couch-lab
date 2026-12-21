@@ -5,15 +5,40 @@ Shown on the TV as **Sparky Photo Gallery**; the code, package (`com.ashwin.spar
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
 Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
-**Status: Milestone 3 (player).** Everything in M2, plus a full-screen slideshow: 10-second photos with a 1-second crossfade, OK to pause, Left/Right for previous/next, Up/Down for the info bar, screen kept on. Shuffle play shuffles once per round; new downloads join at the end of a round. Settings for timing, fit and transitions come in M4.
+**Status: Milestone 4 (settings and polish).** Release 1 features are complete; M5 is the full device test.
 
-## Install on the TV (first time)
+## Set up on a new TV
 
-1. On the Shield, install **Downloader** (by AFTVnews) from the Play Store.
-2. Open Downloader and type this address:
+You need: the TV (Google TV or Shield) and an iPhone on the same Wi-Fi, and your Google account.
+
+1. **Install Downloader.** On the TV, open the Play Store and install **Downloader** (by AFTVnews).
+2. **Install the app.** In Downloader, type this address (or the short code **5426430**), press **Go**,
+   then **Install**. Allow Downloader to install apps if Android asks.
    `https://github.com/ashwin-mathias/couch-lab/releases/download/photo-frame-latest/sparky-photo-frame.apk`
-3. Press **Go**, then **Install** when Android asks. Allow Downloader to install apps if asked.
-4. After that, update from inside the app: **Settings → Check for update**.
+3. **Open Sparky Photo Gallery** from the apps row and choose **Sign in with Google**.
+4. **Scan the QR code with the iPhone camera,** sign in to Google and allow access to the photos you pick.
+   The TV moves on by itself. (The phone must be on the same Wi-Fi.)
+5. **Make a slideshow:** on Home choose **New slideshow**, scan the new QR code, pick photos in Google Photos
+   (for a whole album: Albums, open it, Select all), and tap **Done**. The TV downloads them in the background.
+6. **Play it:** open the slideshow and choose **Play** or **Shuffle play**.
+7. You can delete Downloader afterwards. Updates come from **Settings (gear) → Check for update**.
+
+## Using it
+
+| On the remote | In a slideshow |
+| --- | --- |
+| OK / Play-Pause | Pause or resume |
+| Left / Right (Previous / Next) | Previous or next photo |
+| Up / Down (Info) | Show the info bar (name, photo number, date) |
+| Back | Leave the slideshow |
+
+**Settings (gear on Home):** time per photo (5 s to 1 min, default 10 s), photo size (fit or fill),
+transition (crossfade, slow crossfade, none), always shuffle, storage limit (1, 2, 4 or 8 GB; the TV
+asks which slideshows to delete when it's full and never deletes on its own), delete all slideshows,
+check for update, diagnostics, sign out.
+
+**Your photos stay private:** they are copied only to this TV's app storage, and the app only talks
+to Google (plus GitHub for updates).
 
 ## How it's built
 
@@ -28,8 +53,8 @@ Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
 - `data/`: Google sign-in on the phone (`PhoneSignIn`), the encrypted token store, the Picker API,
   the Room database of sets and photos, settings (DataStore), the network allowlist, self-update.
-- `domain/`: the library of saved sets and their files (`Library`).
-- `ui/`: the screens (Welcome, Sign in, Home, Set detail, Settings, Diagnostics), navigation and the
+- `domain/`: the library of saved sets and their files (`Library`) and the resumable downloader (`DownloadWorker`).
+- `ui/`: the screens (Welcome, Sign in, Home, Pick, Make room, Set detail, Rename, Player, Settings, Diagnostics), navigation and the
   shared view model. Theme and building blocks are in `ui/components/`.
 - `art/`: Ashwin's icon pack at full size (`frame.png`, `play.png` 512 px store icon, `banner.png`, `portrait.png`).
 
@@ -37,4 +62,4 @@ Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
 The app only talks to Google (`*.googleapis.com`, `accounts.google.com`, `*.googleusercontent.com`).
 The one approved exception is **Check for update**, which talks to GitHub only. Both lists are in
-`src/main/java/com/ashwin/sparkyphotoframe/Net.kt` and are unit-tested.
+`src/main/java/com/ashwin/sparkyphotoframe/data/Net.kt` and are unit-tested.
