@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ashwin.sparkyphotoframe.domain.Library
+import com.ashwin.sparkyphotoframe.ui.screens.AboutScreen
 import com.ashwin.sparkyphotoframe.ui.screens.DiagnosticsScreen
 import com.ashwin.sparkyphotoframe.ui.screens.FreeSpaceScreen
 import com.ashwin.sparkyphotoframe.ui.screens.HomeScreen
@@ -57,6 +58,7 @@ fun FrameNav(vm: AppViewModel) {
                 onNewSet = { nav.navigate("pick?setId=-1") },
                 onOpenSet = { nav.navigate("set/$it") },
                 onSettings = { nav.navigate("settings") },
+                onAbout = { nav.navigate("about") },
             )
         }
         composable(
@@ -143,5 +145,6 @@ fun FrameNav(vm: AppViewModel) {
             )
         }
         composable("diagnostics") { DiagnosticsScreen() }
+        composable("about") { AboutScreen() }
     }
 }
