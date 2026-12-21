@@ -1,7 +1,7 @@
 # Sparky Photo Frame
 
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
-See `/mnt/project-files/PHOTO_FRAME_BRIEF.md` in the project for the full brief.
+Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
 **Status: Milestone 0 (sign-in and Picker spike).** The code here is a throwaway test app.
 

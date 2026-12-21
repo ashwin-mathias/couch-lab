@@ -37,7 +37,9 @@ android {
                 storeType = "pkcs12"
                 storePassword = System.getenv("PF_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("PF_KEY_ALIAS")
-                keyPassword = System.getenv("PF_KEY_PASSWORD")
+                // The keystore is PKCS12, where the key password is the store password.
+                keyPassword = System.getenv("PF_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+                    ?: System.getenv("PF_KEYSTORE_PASSWORD")
             }
         }
     }
