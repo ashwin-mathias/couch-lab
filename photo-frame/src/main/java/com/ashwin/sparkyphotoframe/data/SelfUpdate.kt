@@ -1,6 +1,7 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
 import android.content.Context
+import com.ashwin.sparkyphotoframe.BuildConfig
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -18,7 +19,7 @@ import java.security.MessageDigest
 
 /**
  * User-triggered self-update from this repo's GitHub Releases, modelled on Sparky IPTV's updater.
- * The photo frame uses its own release tag, so it never touches the IPTV app's "latest" release.
+ * The photo frame uses its own release tags, so it never touches the IPTV app's "latest" release.
  *
  * Safety checks before Android's installer is opened:
  * 1. The APK link must be in this repo's photo-frame release.
@@ -26,9 +27,10 @@ import java.security.MessageDigest
  * 3. The APK must be signed with the same certificate as the installed app.
  */
 object SelfUpdate {
+    /** The one rolling release every build publishes to. */
     const val TAG = "photo-frame-latest"
-    private const val RELEASE = "https://api.github.com/repos/ashwin-mathias/couch-lab/releases/tags/$TAG"
-    private const val TRUSTED_PREFIX = "https://github.com/ashwin-mathias/couch-lab/releases/download/$TAG/"
+    private val RELEASE = "https://api.github.com/repos/ashwin-mathias/couch-lab/releases/tags/$TAG"
+    private val TRUSTED_PREFIX = "https://github.com/ashwin-mathias/couch-lab/releases/download/$TAG/"
     const val APK_NAME = "sparky-photo-frame.apk"
 
     data class Info(val build: Int, val apkUrl: String, val sha256: String)
@@ -57,7 +59,7 @@ object SelfUpdate {
             }
         }
         val installed = installedBuild(ctx)
-        SpikeLog.add("Update check: installed build $installed, newest build $build")
+        AppLog.add("Update check: installed build $installed, newest build $build")
         if (apk == null || build <= installed) return@withContext null
         val digest = Regex("^[0-9a-fA-F]{64}").find(get(sha ?: throw IOException("No checksum published")).trim())?.value
             ?: throw IOException("Checksum file is unreadable")

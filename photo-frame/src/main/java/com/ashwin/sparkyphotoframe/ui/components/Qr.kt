@@ -1,4 +1,4 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap

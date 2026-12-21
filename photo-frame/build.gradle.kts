@@ -1,23 +1,26 @@
 plugins {
-    // Same plugin versions as the Sparky IPTV build.
-    id("com.android.application") version "8.5.2"
+    // Kotlin matches the Sparky IPTV build. AGP is newer (8.7) for Android 15 (API 35); it runs on
+    // the repo's Gradle 8.9 wrapper.
+    id("com.android.application") version "8.7.3"
     id("org.jetbrains.kotlin.android") version "2.0.20"
     id("org.jetbrains.kotlin.plugin.compose") version "2.0.20"
+    // Room's code generator.
+    id("com.google.devtools.ksp") version "2.0.20-1.0.25"
 }
 
 // Every GitHub build gets a higher version so updates install over the old app.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-val appVersion = "0.1-spike"
+val appVersion = "0.2"
 
 android {
     namespace = "com.ashwin.sparkyphotoframe"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         // Registered in the Google Cloud "Android" OAuth client together with the release key's SHA-1.
         applicationId = "com.ashwin.sparkyphotoframe"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = buildNumber
         versionName = "$appVersion (build $buildNumber)"
 
@@ -46,8 +49,10 @@ android {
 
     buildTypes {
         release {
-            // The spike keeps R8 off; M1 turns it on.
-            isMinifyEnabled = false
+            // R8 removes unused library code. Names are kept (proguard-rules.pro) so logs stay readable.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
         debug {
@@ -84,7 +89,15 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+    implementation("androidx.navigation:navigation-compose:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Saved sets (Room) and settings (DataStore), both pre-approved in the brief.
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")

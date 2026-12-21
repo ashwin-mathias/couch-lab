@@ -76,21 +76,23 @@ jobs:
             sparky-photo-frame.apk
             sparky-photo-frame.apk.sha256
 
-      # One rolling release, "photo-frame-latest", so the Downloader link never changes:
-      #   https://github.com/<repo>/releases/download/photo-frame-latest/sparky-photo-frame.apk
+      # One rolling pre-release, so the Downloader link never changes and the app updates itself
+      # from every build (main and photo-frame/** branches, as Ashwin asked):
+      #   .../releases/download/photo-frame-latest/sparky-photo-frame.apk
       # It is a pre-release and never marked "latest", so Sparky IPTV's update check
-      # (releases/latest) and its download link can never pick it up.
+      # (releases/latest) and its download link can never pick them up.
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete photo-frame-latest --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
-          gh release create photo-frame-latest sparky-photo-frame.apk sparky-photo-frame.apk.sha256 \
+          tag=photo-frame-latest
+          gh release delete "$tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create "$tag" sparky-photo-frame.apk sparky-photo-frame.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Sparky Photo Frame build $GITHUB_RUN_NUMBER" \
             --prerelease --latest=false \
             --notes "Install on Android TV with the Downloader app:
-          https://github.com/$GITHUB_REPOSITORY/releases/download/photo-frame-latest/sparky-photo-frame.apk
+          https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/sparky-photo-frame.apk
 
-          Built from $GITHUB_REF_NAME at $GITHUB_SHA. After the first install, use Check for update in the app."
+          Built from $GITHUB_REF_NAME at $GITHUB_SHA. After the first install, use Settings, Check for update."

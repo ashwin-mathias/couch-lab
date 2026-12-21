@@ -1,4 +1,4 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
 import okhttp3.Dns
 import okhttp3.Interceptor

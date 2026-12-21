@@ -1,5 +1,6 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
+import com.ashwin.sparkyphotoframe.BuildConfig
 import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,7 @@ object PhoneSignIn {
     /** Waits (up to 10 minutes) for the phone to arrive with the code, then gets the tokens. */
     suspend fun finish(p: Pending, ctx: Context): String {
         val code = withContext(Dispatchers.IO) { awaitCode(p) }
-        SpikeLog.add("Phone sign-in: code received from the phone; asking Google for tokens")
+        AppLog.add("Phone sign-in: code received from the phone; asking Google for tokens")
         val o = tokenCall(
             FormBody.Builder()
                 .add("code", code)
@@ -92,7 +93,7 @@ object PhoneSignIn {
         val refresh = o.optString("refresh_token")
         if (refresh.isBlank()) throw IOException("Google returned no refresh token")
         TokenStore.save(ctx, refresh)
-        SpikeLog.add("Phone sign-in: refresh token stored (encrypted); scope = ${o.optString("scope") == SCOPE}")
+        AppLog.add("Phone sign-in: refresh token stored (encrypted); scope = ${o.optString("scope") == SCOPE}")
         return o.getString("access_token")
     }
 
@@ -117,7 +118,7 @@ object PhoneSignIn {
         if (refresh != null) withContext(Dispatchers.IO) {
             val body = FormBody.Builder().add("token", refresh).build()
             Net.google.newCall(Request.Builder().url("https://oauth2.googleapis.com/revoke").post(body).build()).execute().use { r ->
-                SpikeLog.add("Sign out: Google revoke answered HTTP ${r.code}")
+                AppLog.add("Sign out: Google revoke answered HTTP ${r.code}")
             }
         }
     }

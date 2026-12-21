@@ -1,6 +1,5 @@
-package com.ashwin.sparkyphotoframe
+package com.ashwin.sparkyphotoframe.data
 
-import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -107,5 +106,3 @@ class PickerApi(private val token: () -> String, private val http: OkHttpClient 
     }
 }
 
-/** Where the spike keeps downloaded photos: app-internal storage only. */
-fun photoDir(ctx: Context) = File(ctx.filesDir, "spike-photos")

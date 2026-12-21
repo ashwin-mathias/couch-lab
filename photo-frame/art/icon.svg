@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="pic"><rect x="318" y="96" width="132" height="98" rx="4"/></clipPath>
+  </defs>
+  <g stroke="#2A2019" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wall -->
+    <rect x="0" y="0" width="512" height="512" fill="#EFE5D5" stroke="none"/>
+    <!-- gold stripes, as in the Sparky IPTV art -->
+    <g fill="#E8BE6A" stroke="none">
+      <rect x="18" y="196" width="120" height="14" rx="7"/>
+      <rect x="18" y="222" width="104" height="14" rx="7"/>
+      <rect x="18" y="248" width="88" height="14" rx="7"/>
+      <rect x="18" y="274" width="72" height="14" rx="7"/>
+    </g>
+    <!-- picture frame on the wall -->
+    <path d="M384 58 L340 84 M384 58 L428 84" fill="none" stroke-width="5"/>
+    <circle cx="384" cy="56" r="6" fill="#2A2019" stroke="none"/>
+    <rect x="300" y="80" width="168" height="130" rx="10" fill="#C98E4B" stroke-width="10"/>
+    <g clip-path="url(#pic)">
+      <rect x="318" y="96" width="132" height="98" fill="#BFE2EE" stroke="none"/>
+      <circle cx="420" cy="124" r="15" fill="#F5C94F" stroke="none"/>
+      <path d="M310 200 L360 136 L392 172 L414 150 L460 200 Z" fill="#7C9DB3" stroke-width="6"/>
+      <path d="M349 150 L360 136 L371 150 L364 146 L356 152 Z" fill="#FFFFFF" stroke="none"/>
+      <rect x="310" y="182" width="150" height="20" fill="#9CC37A" stroke="none"/>
+    </g>
+    <rect x="318" y="96" width="132" height="98" rx="4" fill="none" stroke-width="6"/>
+    <!-- floor -->
+    <line x1="0" y1="446" x2="512" y2="446" stroke-width="10"/>
+        <!-- body, lying down -->
+    <path d="M230 352 C 290 300, 400 300, 440 360 C 462 395, 452 442, 420 442 L 220 442 Z" fill="#F1C35F" stroke-width="10"/>
+    <!-- tail -->
+    <path d="M440 380 C 470 372, 486 350, 488 330" fill="none" stroke-width="10"/>
+    <path d="M440 380 C 470 372, 486 350, 488 330" fill="none" stroke="#F1C35F" stroke-width="2"/>
+    <!-- back leg -->
+    <path d="M360 442 C 360 404, 420 396, 430 432" fill="#E9B44E" stroke-width="10"/>
+    <!-- front paws -->
+    <ellipse cx="148" cy="424" rx="52" ry="22" fill="#F1C35F" stroke-width="10"/>
+    <ellipse cx="258" cy="426" rx="52" ry="22" fill="#F1C35F" stroke-width="10"/>
+    <path d="M118 424 v8 M134 426 v8 M228 426 v8 M244 428 v8" stroke-width="5"/>
+    <!-- head, chin resting on paws -->
+    <ellipse cx="200" cy="318" rx="96" ry="84" fill="#F1C35F" stroke-width="10"/>
+    <!-- ears -->
+    <path d="M128 262 C 96 270, 82 320, 96 368 C 104 392, 136 384, 140 356 C 146 320, 146 288, 128 262 Z" fill="#E3A845" stroke-width="10"/>
+    <path d="M270 258 C 304 264, 318 314, 306 362 C 298 388, 266 382, 262 354 C 256 318, 254 286, 270 258 Z" fill="#E3A845" stroke-width="10"/>
+    <!-- muzzle -->
+    <ellipse cx="204" cy="356" rx="54" ry="36" fill="#F8DB9A" stroke-width="8"/>
+    <!-- nose -->
+    <path d="M186 334 Q 204 324 222 334 Q 224 350 204 354 Q 184 350 186 334 Z" fill="#2A2019" stroke-width="4"/>
+    <ellipse cx="198" cy="334" rx="5" ry="3" fill="#FFFFFF" stroke="none"/>
+    <!-- mouth and tongue -->
+    <path d="M204 354 v12 M204 366 C 194 378, 178 376, 172 366 M204 366 C 214 378, 230 376, 236 366" fill="none" stroke-width="6"/>
+    <path d="M196 374 C 196 394, 216 394, 216 374" fill="#E77B8A" stroke-width="5"/>
+    <!-- eyes, looking up toward the picture -->
+    <ellipse cx="169" cy="288" rx="11" ry="13" fill="#2A2019" stroke="none"/>
+    <ellipse cx="243" cy="286" rx="11" ry="13" fill="#2A2019" stroke="none"/>
+    <circle cx="174" cy="281" r="4" fill="#FFFFFF" stroke="none"/>
+    <circle cx="248" cy="279" r="4" fill="#FFFFFF" stroke="none"/>
+    <!-- eyebrows -->
+    <path d="M152 266 Q 164 258 178 264 M228 262 Q 240 256 254 262" fill="none" stroke-width="5"/>
+  </g>
+</svg>
