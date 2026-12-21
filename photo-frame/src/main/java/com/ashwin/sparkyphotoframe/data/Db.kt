@@ -123,6 +123,9 @@ interface PhotoDao {
     @Query("SELECT * FROM Photo WHERE setId = :setId ORDER BY position")
     suspend fun photosIn(setId: Long): List<Photo>
 
+    @Query("SELECT * FROM Photo ORDER BY setId, position")
+    suspend fun allPhotos(): List<Photo>
+
     /** Returns -1 when the photo is already in the set. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPhoto(photo: Photo): Long

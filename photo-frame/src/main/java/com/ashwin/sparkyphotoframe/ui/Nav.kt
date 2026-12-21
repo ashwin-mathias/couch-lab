@@ -150,6 +150,7 @@ fun FrameNav(vm: AppViewModel) {
                 onClearAll = { vm.clearAll() },
                 slideshow = slideshow,
                 onSlideshow = { vm.setSlideshow(it) },
+                sets = sets,
                 onSignOut = { vm.signOut { nav.navigate("welcome") { popUpTo(nav.graph.id) { inclusive = true } } } },
             )
         }

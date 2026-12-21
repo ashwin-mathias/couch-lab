@@ -47,6 +47,12 @@ import com.ashwin.sparkyphotoframe.ui.components.FrameSizes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.sp
+import java.util.Date
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -58,11 +64,17 @@ import java.util.TimeZone
  * [load] is called again at the end of each round so newly downloaded photos join in.
  */
 @Composable
-fun PlayerScreen(title: String, shuffle: Boolean, prefs: SlideshowPrefs, load: suspend () -> List<Photo>) {
+fun PlayerScreen(
+    title: String,
+    shuffle: Boolean,
+    prefs: SlideshowPrefs,
+    interactive: Boolean = true,
+    load: suspend () -> List<Photo>,
+) {
     var photos by remember { mutableStateOf<List<Photo>?>(null) }
     var index by remember { mutableIntStateOf(0) }
     var paused by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(true) }
+    var info by remember { mutableStateOf(interactive) }
     var infoTick by remember { mutableIntStateOf(0) }
     var shown by remember { mutableStateOf<Pair<Long, ImageBitmap>?>(null) }
     var skipTick by remember { mutableIntStateOf(0) }
@@ -150,6 +162,26 @@ fun PlayerScreen(title: String, shuffle: Boolean, prefs: SlideshowPrefs, load: s
                 if (s != null) Image(s.second, null, Modifier.fillMaxSize(), contentScale = if (prefs.fill) ContentScale.Crop else ContentScale.Fit)
             }
         }
+        // Optional overlays (Settings): a small clock and the photo's date, with a soft shadow.
+        if (prefs.showClock) {
+            val ctx = LocalContext.current
+            var now by remember { mutableStateOf(Date()) }
+            LaunchedEffect(Unit) { while (true) { now = Date(); delay(10_000) } }
+            Text(
+                android.text.format.DateFormat.getTimeFormat(ctx).format(now),
+                fontSize = 30.sp, color = Color.White, style = OverlayStyle,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 56.dp),
+            )
+        }
+        if (prefs.showDate && !info) {
+            val p = list?.getOrNull(index.mod(maxOf(list.size, 1)))
+            p?.createTime?.let(::prettyDate)?.let { d ->
+                Text(
+                    d, fontSize = FrameSizes.Body, color = Color.White, style = OverlayStyle,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 40.dp),
+                )
+            }
+        }
         AnimatedVisibility(
             visible = info && !list.isNullOrEmpty(),
             enter = fadeIn(), exit = fadeOut(),
@@ -195,3 +227,5 @@ private fun prettyDate(iso: String): String? = runCatching {
     val inFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
     SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()).format(inFmt.parse(iso.take(19))!!)
 }.getOrNull()
+
+private val OverlayStyle = TextStyle(shadow = Shadow(Color(0xCC000000), Offset(0f, 2f), 8f))
