@@ -276,6 +276,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- playing
 
+    /** Makes one photo the set's cover on Home. */
+    fun setCover(setId: Long, photoId: Long, done: () -> Unit) = viewModelScope.launch {
+        frame.db.sets().setCover(setId, photoId)
+        done()
+    }
+
     /** Remembers when a set was last played (Make room suggests the least recently played first). */
     fun markPlayed(setId: Long) = viewModelScope.launch {
         frame.db.sets().markPlayed(setId, System.currentTimeMillis())
