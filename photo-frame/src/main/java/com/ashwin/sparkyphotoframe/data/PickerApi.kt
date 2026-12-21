@@ -15,7 +15,7 @@ import java.io.IOException
  * Google Photos Picker API (https://developers.google.com/photos/picker/reference/rest).
  * Base URL https://photospicker.googleapis.com, verified against the docs on 2026-12-21.
  */
-class PickerApi(private val token: () -> String, private val http: OkHttpClient = Net.google) {
+class PickerApi(private val token: suspend () -> String, private val http: OkHttpClient = Net.google) {
     data class Session(
         val id: String,
         val pickerUri: String,
@@ -24,7 +24,10 @@ class PickerApi(private val token: () -> String, private val http: OkHttpClient 
         val mediaItemsSet: Boolean,
     )
 
-    data class Item(val id: String, val baseUrl: String, val mimeType: String, val type: String)
+    data class Item(val id: String, val baseUrl: String, val mimeType: String, val type: String, val createTime: String? = null)
+
+    /** A Google HTTP error. 404 or 400 on a session usually means it expired. */
+    class HttpError(val code: Int, message: String) : IOException(message)
 
     private val base = "https://photospicker.googleapis.com/v1"
 
@@ -56,6 +59,7 @@ class PickerApi(private val token: () -> String, private val http: OkHttpClient 
                     baseUrl = f.optString("baseUrl"),
                     mimeType = f.optString("mimeType"),
                     type = m.optString("type"),
+                    createTime = m.optString("createTime").ifBlank { null },
                 )
             }
             page = o.optString("nextPageToken").ifBlank { null }
@@ -68,16 +72,18 @@ class PickerApi(private val token: () -> String, private val http: OkHttpClient 
         val req = Request.Builder().url("${item.baseUrl}=w$w-h$h")
             .header("Authorization", "Bearer ${token()}").build()
         http.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("Photo download failed: HTTP ${r.code}")
+            if (!r.isSuccessful) throw HttpError(r.code, "Photo download failed: HTTP ${r.code}")
             dest.parentFile?.mkdirs()
-            r.body!!.byteStream().use { inp -> dest.outputStream().use { inp.copyTo(it) } }
+            val tmp = File(dest.path + ".part")
+            r.body!!.byteStream().use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+            if (!tmp.renameTo(dest)) throw IOException("Could not save the photo")
         }
     }
 
     private suspend fun <T> call(b: Request.Builder, parse: (String) -> T): T = withContext(Dispatchers.IO) {
         http.newCall(b.header("Authorization", "Bearer ${token()}").build()).execute().use { r: Response ->
             val body = r.body?.string().orEmpty()
-            if (!r.isSuccessful) throw IOException("Picker API HTTP ${r.code}: ${googleError(body)}")
+            if (!r.isSuccessful) throw HttpError(r.code, "Picker API HTTP ${r.code}: ${googleError(body)}")
             parse(body)
         }
     }

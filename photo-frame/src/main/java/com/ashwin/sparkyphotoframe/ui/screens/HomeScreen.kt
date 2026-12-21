@@ -39,7 +39,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     ScreenFrame(title = null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Sparky Photo Frame", fontSize = FrameSizes.Title, color = FrameColors.Text, modifier = Modifier.weight(1f))
+            Text("Sparky Photo Gallery", fontSize = FrameSizes.Title, color = FrameColors.Text, modifier = Modifier.weight(1f))
             FrameButton("Settings", onSettings)
         }
         Spacer(Modifier.height(48.dp))
@@ -62,7 +62,7 @@ fun HomeScreen(
             items(sets, key = { it.id }) { s ->
                 CoverCard(
                     title = s.name,
-                    subtitle = "${s.photoCount} photos",
+                    subtitle = if (s.pendingCount > 0) "${s.photoCount} photos · ${s.pendingCount} downloading" else "${s.photoCount} photos",
                     coverPath = s.coverPath,
                     onClick = { onOpenSet(s.id) },
                 )

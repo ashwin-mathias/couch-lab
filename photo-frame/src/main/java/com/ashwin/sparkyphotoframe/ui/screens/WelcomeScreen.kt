@@ -37,11 +37,11 @@ fun WelcomeScreen(onSignIn: () -> Unit) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Image(
                 painterResource(R.drawable.logo), null,
-                Modifier.size(300.dp).clip(RoundedCornerShape(48.dp)),
+                Modifier.size(width = 450.dp, height = 300.dp),
             )
             Spacer(Modifier.width(64.dp))
             Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("Sparky Photo Frame", fontSize = 44.sp, color = FrameColors.Text)
+                Text("Sparky Photo Gallery", fontSize = 44.sp, color = FrameColors.Text)
                 Text(
                     "Slideshows of your Google Photos on this TV. Pick photos on your phone; " +
                         "they're saved here and play even without internet.",

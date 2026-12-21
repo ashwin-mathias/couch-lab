@@ -29,9 +29,11 @@ fun SettingsScreen(
     onNextLimit: () -> Unit,
     onCheckUpdate: () -> Unit,
     onDiagnostics: () -> Unit,
+    onClearAll: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { onRefresh(); runCatching { first.requestFocus() } }
     Box(Modifier.fillMaxSize()) {
@@ -39,11 +41,21 @@ fun SettingsScreen(
             LazyColumn(Modifier.width(900.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { SettingRow("Storage used", "${mb(bytesUsed)} of $limitGb GB", onRefresh, Modifier.focusRequester(first)) }
                 item { SettingRow("Storage limit", "$limitGb GB  (press to change)", onNextLimit) }
+                item { SettingRow("Delete all slideshows", "Frees all space; photos stay in Google Photos", { confirmClear = true }) }
                 item { SettingRow("Check for update", updateStatus ?: "", onCheckUpdate) }
                 item { SettingRow("Version", BuildConfig.VERSION_NAME, onCheckUpdate) }
                 item { SettingRow("Diagnostics", "Log for troubleshooting", onDiagnostics) }
                 item { SettingRow("Sign out", "Also deletes all slideshows on this TV", { confirmSignOut = true }) }
             }
+        }
+        if (confirmClear) {
+            ConfirmOverlay(
+                title = "Delete all slideshows?",
+                message = "Every slideshow and its photos are removed from this TV. Your photos stay in Google Photos.",
+                confirmText = "Delete all",
+                onConfirm = { confirmClear = false; onClearAll() },
+                onCancel = { confirmClear = false },
+            )
         }
         if (confirmSignOut) {
             ConfirmOverlay(

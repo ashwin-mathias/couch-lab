@@ -10,7 +10,7 @@ plugins {
 
 // Every GitHub build gets a higher version so updates install over the old app.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-val appVersion = "0.2"
+val appVersion = "0.3"
 
 android {
     namespace = "com.ashwin.sparkyphotoframe"
@@ -98,6 +98,9 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Downloads that carry on after a restart (WorkManager, pre-approved for M2 in the plan).
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")

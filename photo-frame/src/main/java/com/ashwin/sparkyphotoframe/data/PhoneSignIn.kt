@@ -159,7 +159,7 @@ object PhoneSignIn {
                     val (status, msg) = when {
                         !stateOk -> "403 Forbidden" to "This link doesn't match the TV's sign-in. Start again on the TV."
                         error != null -> "200 OK" to "Google said: $error. You can close this page."
-                        code != null -> "200 OK" to "Done! Sparky Photo Frame is signed in. You can close this page."
+                        code != null -> "200 OK" to "Done! Sparky Photo Gallery is signed in. You can close this page."
                         else -> "400 Bad Request" to "Something was missing. Start again on the TV."
                     }
                     respond(sock, status, msg)
@@ -172,8 +172,8 @@ object PhoneSignIn {
 
     private fun respond(sock: java.net.Socket, status: String, msg: String) {
         val html = """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-            |<title>Sparky Photo Frame</title><body style="font-family:-apple-system,sans-serif;margin:40px;color:#111">
-            |<h2>Sparky Photo Frame</h2><p>${msg.replace("<", "&lt;")}</p></body>""".trimMargin()
+            |<title>Sparky Photo Gallery</title><body style="font-family:-apple-system,sans-serif;margin:40px;color:#111">
+            |<h2>Sparky Photo Gallery</h2><p>${msg.replace("<", "&lt;")}</p></body>""".trimMargin()
         val bytes = html.toByteArray()
         val out = sock.getOutputStream()
         out.write("HTTP/1.1 $status\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n".toByteArray())
