@@ -49,20 +49,20 @@ fun HomeScreen(
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     ScreenFrame(title = null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.app_icon_small), null, Modifier.size(48.dp))
+            Image(painterResource(R.drawable.app_icon_small), null, Modifier.height(96.dp))
             Spacer(Modifier.width(16.dp))
             Text("Sparky Photo Gallery", fontSize = FrameSizes.Title, color = FrameColors.Text, modifier = Modifier.weight(1f))
             IconButton(R.drawable.ic_info, "About", onAbout)
             Spacer(Modifier.width(16.dp))
             IconButton(R.drawable.ic_settings, "Settings", onSettings)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(4.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
+            contentPadding = PaddingValues(vertical = 10.dp, horizontal = 12.dp),
         ) {
             item {
                 CoverCard(
