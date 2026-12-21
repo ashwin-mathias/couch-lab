@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}; Web client set = ${BuildConfig.WEB_CLIENT_ID.isNotBlank()}")
+        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}; Web client ID ends with "${BuildConfig.WEB_CLIENT_ID.substringBefore('.').takeLast(8)}"")
         signedIn = TokenStore.load(this) != null
         status = if (signedIn) "Signed in (remembered from last time)" else "Not signed in"
         SpikeLog.add(if (signedIn) "Found a stored sign-in" else "No stored sign-in")
