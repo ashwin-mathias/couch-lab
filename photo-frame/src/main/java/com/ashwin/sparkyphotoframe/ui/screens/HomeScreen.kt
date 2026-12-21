@@ -1,5 +1,9 @@
 package com.ashwin.sparkyphotoframe.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,12 +43,17 @@ fun HomeScreen(
     onNewSet: () -> Unit,
     onOpenSet: (Long) -> Unit,
     onSettings: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     ScreenFrame(title = null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.app_icon_small), null, Modifier.size(48.dp))
+            Spacer(Modifier.width(16.dp))
             Text("Sparky Photo Gallery", fontSize = FrameSizes.Title, color = FrameColors.Text, modifier = Modifier.weight(1f))
+            IconButton(R.drawable.ic_info, "About", onAbout)
+            Spacer(Modifier.width(16.dp))
             IconButton(R.drawable.ic_settings, "Settings", onSettings)
         }
         Spacer(Modifier.height(12.dp))

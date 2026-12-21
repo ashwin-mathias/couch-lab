@@ -5,7 +5,7 @@ Shown on the TV as **Sparky Photo Gallery**; the code, package (`com.ashwin.spar
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
 Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
-**Status: Milestone 4 (settings and polish).** Release 1 features are complete; M5 is the full device test.
+**Status: Milestone 5 (About page, device test).** Release 1 features are complete. The info icon on Home opens About (icon, version, privacy note).
 
 ## Set up on a new TV
 
