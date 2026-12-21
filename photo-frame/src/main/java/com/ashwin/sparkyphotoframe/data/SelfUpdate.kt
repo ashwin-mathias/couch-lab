@@ -27,8 +27,8 @@ import java.security.MessageDigest
  * 3. The APK must be signed with the same certificate as the installed app.
  */
 object SelfUpdate {
-    /** "photo-frame-latest" for builds from main, "photo-frame-test" for test builds from a branch. */
-    val TAG: String = BuildConfig.RELEASE_TAG
+    /** The one rolling release every build publishes to. */
+    const val TAG = "photo-frame-latest"
     private val RELEASE = "https://api.github.com/repos/ashwin-mathias/couch-lab/releases/tags/$TAG"
     private val TRUSTED_PREFIX = "https://github.com/ashwin-mathias/couch-lab/releases/download/$TAG/"
     const val APK_NAME = "sparky-photo-frame.apk"

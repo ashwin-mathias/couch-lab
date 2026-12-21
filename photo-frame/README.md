@@ -13,17 +13,13 @@ Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 3. Press **Go**, then **Install** when Android asks. Allow Downloader to install apps if asked.
 4. After that, update from inside the app: **Settings → Check for update**.
 
-Test builds from work-in-progress branches use a separate link, so they never reach the main install by accident:
-`https://github.com/ashwin-mathias/couch-lab/releases/download/photo-frame-test/sparky-photo-frame.apk`
-A test build updates itself from the test link; reinstall from the main link to go back.
-
 ## How it's built
 
 - A separate Gradle build in `photo-frame/` (the Sparky IPTV build is untouched).
 - GitHub Actions workflow `.github/workflows/photo-frame.yml` builds and signs it with the `PF_*`
-  secrets, and publishes a pre-release: `photo-frame-latest` from `main`, `photo-frame-test` from
-  any other branch. Neither is ever marked "latest", so the Sparky IPTV app and its download link
-  never see them.
+  secrets, and publishes every build (from `main` and `photo-frame/**` branches) to the one rolling
+  pre-release `photo-frame-latest`, so the app always updates itself. It is never marked "latest", so the Sparky IPTV app and its download link
+  never see it.
 - Local build (needs the Android SDK): `./gradlew -p photo-frame assembleRelease`
 
 ## Code layout

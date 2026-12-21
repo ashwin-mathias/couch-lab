@@ -24,8 +24,6 @@ android {
         versionCode = buildNumber
         versionName = "$appVersion (build $buildNumber)"
 
-        // Which GitHub release this build updates from: photo-frame-latest (main) or photo-frame-test (branches).
-        buildConfigField("String", "RELEASE_TAG", quoted(System.getenv("PF_RELEASE_TAG") ?: "photo-frame-latest"))
         // The "Web application" OAuth client used for sign-in on the phone (docs/auth-decision.md).
         // Comes from GitHub secrets, never from source.
         buildConfigField("String", "WEB_CLIENT_ID", quoted(System.getenv("PF_OAUTH_CLIENT_ID_WEB")))
