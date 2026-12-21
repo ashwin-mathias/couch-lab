@@ -35,6 +35,15 @@ object PhoneSignIn {
     const val REDIRECT = "https://ashwin-mathias.github.io/couch-lab/signin.html"
     private const val PORT = 8787
 
+    /** The listener of the sign-in in progress, if any. Only one at a time. */
+    @Volatile private var server: ServerSocket? = null
+
+    /** Stops listening (Back pressed, or a new sign-in started). Frees the port at once. */
+    fun cancel() {
+        server?.let { runCatching { it.close() } }
+        server = null
+    }
+
     class Pending(
         val authUrl: String,
         val tvAddress: String,
@@ -43,6 +52,7 @@ object PhoneSignIn {
     )
 
     fun start(): Pending {
+        cancel()
         if (BuildConfig.WEB_CLIENT_ID.isBlank()) throw IOException("This build has no Web client ID (GitHub secret PF_OAUTH_CLIENT_ID_WEB).")
         val ip = lanAddress() ?: throw IOException("The TV isn't on a home network (no local IPv4 address)")
         val tv = "$ip:$PORT"
@@ -122,10 +132,21 @@ object PhoneSignIn {
 
     /** A tiny one-shot HTTP listener. Only GET /cb with the right check value is accepted. */
     private fun awaitCode(p: Pending): String {
-        ServerSocket(PORT).use { server ->
-            server.soTimeout = 10 * 60 * 1000
+        val listener = ServerSocket().apply {
+            reuseAddress = true
+            soTimeout = 10 * 60 * 1000
+            bind(java.net.InetSocketAddress(PORT))
+        }
+        server = listener
+        listener.use { srv ->
             while (true) {
-                val s = try { server.accept() } catch (e: SocketTimeoutException) { throw IOException("Sign-in timed out") }
+                val s = try {
+                    srv.accept()
+                } catch (e: SocketTimeoutException) {
+                    throw IOException("Sign-in timed out")
+                } catch (e: java.net.SocketException) {
+                    throw kotlinx.coroutines.CancellationException("Sign-in cancelled")
+                }
                 s.use { sock ->
                     sock.soTimeout = 10_000
                     val line = sock.getInputStream().bufferedReader().readLine().orEmpty()

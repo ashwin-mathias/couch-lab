@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity() {
             signedIn = true
             status = "Signed in"
         } finally {
+            PhoneSignIn.cancel()
             screen = Screen.Home
         }
     }
@@ -242,7 +243,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SignInScreen(qr: ImageBitmap) {
-        BackHandler { job?.cancel(); screen = Screen.Home }
+        BackHandler { PhoneSignIn.cancel(); job?.cancel(); screen = Screen.Home }
         CodeLayout(
             qr,
             "Scan with your phone to sign in to Google.\nYour phone must be on the same Wi-Fi as the TV.",
