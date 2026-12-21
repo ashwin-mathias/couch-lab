@@ -10,7 +10,7 @@ plugins {
 
 // Every GitHub build gets a higher version so updates install over the old app.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-val appVersion = "0.6.2"
+val appVersion = "0.7"
 
 android {
     namespace = "com.ashwin.sparkyphotoframe"
@@ -90,6 +90,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
+    // Already in the app through activity-compose; named so the screensaver can use it directly.
+    implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     implementation("androidx.navigation:navigation-compose:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 

@@ -18,6 +18,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.ashwin.sparkyphotoframe.BuildConfig
 import com.ashwin.sparkyphotoframe.data.Settings
+import com.ashwin.sparkyphotoframe.data.SetSummary
+import androidx.compose.ui.platform.LocalContext
 import com.ashwin.sparkyphotoframe.data.SlideshowPrefs
 import com.ashwin.sparkyphotoframe.data.Transition
 import com.ashwin.sparkyphotoframe.ui.components.ConfirmOverlay
@@ -37,7 +39,9 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     slideshow: SlideshowPrefs,
     onSlideshow: (SlideshowPrefs) -> Unit,
+    sets: List<SetSummary> = emptyList(),
 ) {
+    val ctx = LocalContext.current
     var confirmSignOut by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
@@ -66,6 +70,39 @@ fun SettingsScreen(
                 item {
                     SettingRow("Always shuffle", if (slideshow.alwaysShuffle) "On" else "Off", {
                         onSlideshow(slideshow.copy(alwaysShuffle = !slideshow.alwaysShuffle))
+                    })
+                }
+                item {
+                    SettingRow("Show clock", if (slideshow.showClock) "On" else "Off", {
+                        onSlideshow(slideshow.copy(showClock = !slideshow.showClock))
+                    })
+                }
+                item {
+                    SettingRow("Show photo date", if (slideshow.showDate) "On" else "Off", {
+                        onSlideshow(slideshow.copy(showDate = !slideshow.showDate))
+                    })
+                }
+                item {
+                    // Cycles: All slideshows, then each slideshow by name.
+                    val ids = listOf(-1L) + sets.map { it.id }
+                    val cur = slideshow.screensaverSetId.takeIf { it in ids } ?: -1L
+                    val name = if (cur < 0) "All slideshows, shuffled" else sets.first { it.id == cur }.name
+                    SettingRow("Screensaver plays", name, {
+                        onSlideshow(slideshow.copy(screensaverSetId = ids[(ids.indexOf(cur) + 1) % ids.size]))
+                    })
+                }
+                item {
+                    SettingRow("Turn on the screensaver", "Opens the TV's screensaver settings", {
+                        val opened = runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_DREAM_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }.isSuccess
+                        if (!opened) android.widget.Toast.makeText(
+                            ctx, "This TV has no screensaver menu. See the setup guide for the one-time command.",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
                     })
                 }
                 item { SettingRow("Storage used", "${mb(bytesUsed)} of $limitGb GB", onRefresh) }

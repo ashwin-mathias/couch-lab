@@ -5,7 +5,7 @@ Shown on the TV as **Sparky Photo Gallery**; the code, package (`com.ashwin.spar
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
 Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
-**Status: Milestone 5 (About page, device test).** Release 1 features are complete. The info icon on Home opens About (icon, version, privacy note).
+**Status: Release 2 in progress (screensaver, clock and photo-date overlays).** Release 1 (M1 to M5) is done and tested on the Google TV dongle and the Shield.
 
 ## Set up on a new TV
 
@@ -39,6 +39,34 @@ check for update, diagnostics, sign out.
 
 **Your photos stay private:** they are copied only to this TV's app storage, and the app only talks
 to Google (plus GitHub for updates).
+
+## Use it as the TV screensaver
+
+The app includes a screensaver. In **Settings (gear)** choose what it plays (**Screensaver plays**:
+all slideshows shuffled, or one slideshow) and whether to **Show clock** / **Show photo date**.
+Any button on the remote ends the screensaver.
+
+**Shield:** Settings (gear) → **Turn on the screensaver** opens the Shield's menu (or go to
+Settings → Device Preferences → Screen saver), choose **Sparky Photo Gallery**.
+
+**Google TV (dongle, Chromecast with Google TV, Google TV Streamer):** Google hides the
+screensaver menu, so it takes one command from a computer, once:
+
+1. On the TV: Settings → System → About → press **Android TV OS build** 7 times ("You are a developer").
+   Then Settings → System → Developer options → turn on **USB debugging** (and **Network debugging** if listed).
+   Note the TV's IP address (Settings → Network & Internet → your Wi-Fi).
+2. On the Mac: install the tools once with `brew install android-platform-tools`, then run
+   (replace the address with the TV's):
+   ```
+   adb connect 192.168.1.50
+   adb shell settings put secure screensaver_components com.ashwin.sparkyphotoframe/.ui.FrameDream
+   ```
+   The TV asks to **Allow USB debugging** the first time: choose Allow.
+3. Optional, start after 10 minutes idle: `adb shell settings put system screen_off_timeout 600000`
+4. To go back to Google's screensaver:
+   `adb shell settings put secure screensaver_components com.google.android.apps.tv.dreamx/.service.Backdrop`
+
+The setting survives app updates. You can turn USB debugging off again afterwards.
 
 ## How it's built
 

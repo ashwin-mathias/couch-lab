@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,6 +17,12 @@ data class SlideshowPrefs(
     val fill: Boolean = false,
     val transition: Transition = Transition.Crossfade,
     val alwaysShuffle: Boolean = false,
+    /** Small clock in the top-right corner while photos play. */
+    val showClock: Boolean = false,
+    /** The photo's date in the bottom-left corner while photos play. */
+    val showDate: Boolean = false,
+    /** What the screensaver plays: a set id, or -1 for all slideshows shuffled together. */
+    val screensaverSetId: Long = -1,
 )
 
 enum class Transition(val label: String, val fadeMs: Int) {
@@ -31,6 +38,9 @@ class Settings(private val ctx: Context) {
     private val fillKey = booleanPreferencesKey("fill_screen")
     private val transitionKey = intPreferencesKey("transition")
     private val shuffleKey = booleanPreferencesKey("always_shuffle")
+    private val clockKey = booleanPreferencesKey("show_clock")
+    private val dateKey = booleanPreferencesKey("show_date")
+    private val dreamSetKey = longPreferencesKey("screensaver_set")
 
     val slideshow: Flow<SlideshowPrefs> = ctx.store.data.map { p ->
         SlideshowPrefs(
@@ -38,6 +48,9 @@ class Settings(private val ctx: Context) {
             fill = p[fillKey] ?: false,
             transition = Transition.entries.getOrElse(p[transitionKey] ?: 0) { Transition.Crossfade },
             alwaysShuffle = p[shuffleKey] ?: false,
+            showClock = p[clockKey] ?: false,
+            showDate = p[dateKey] ?: false,
+            screensaverSetId = p[dreamSetKey] ?: -1L,
         )
     }
 
@@ -47,6 +60,9 @@ class Settings(private val ctx: Context) {
             it[fillKey] = s.fill
             it[transitionKey] = s.transition.ordinal
             it[shuffleKey] = s.alwaysShuffle
+            it[clockKey] = s.showClock
+            it[dateKey] = s.showDate
+            it[dreamSetKey] = s.screensaverSetId
         }
     }
 
