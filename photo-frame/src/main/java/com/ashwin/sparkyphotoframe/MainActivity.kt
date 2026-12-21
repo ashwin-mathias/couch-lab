@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}")
+        SpikeLog.add("Started ${BuildConfig.VERSION_NAME}; Web client set = ${BuildConfig.WEB_CLIENT_ID.isNotBlank()}, TV client set = ${BuildConfig.TV_CLIENT_ID.isNotBlank()}")
         // Does Option A remember the sign-in after a restart, with no screen shown?
         lifecycleScope.launch {
             runCatching { GoogleAuth.authorize(this@MainActivity) }
