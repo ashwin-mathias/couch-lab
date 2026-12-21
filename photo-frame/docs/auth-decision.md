@@ -1,6 +1,6 @@
 # Auth decision (Milestone 0)
 
-Status: **Option C (sign in on the phone) works on the Google TV dongle. Options A, A2 and B are blocked by Google. Shield test pending.**
+Status: **Option C (sign in on the phone) works on the Google TV dongle. Options A, A2 and B are blocked by Google. Shield test deferred.**
 Last updated: 2026-12-21.
 
 ## The question
@@ -87,14 +87,14 @@ visited by the phone.
   saved; with nothing changed it then worked, most likely Google's delay in applying it. Build 6 also
   had a bug where Back kept the listener open, fixed in build 7.)
 - Picked photos on the iPhone, downloaded and shown on the TV: **works.**
-- Remembered after Force stop and reopen: _pending._
+- Remembered after Force stop and reopen, and picking again with a refreshed token: **works.**
 
 ### Shield
 
-_Not tested yet._
+_Skipped for now at Ashwin's request (2026-12-21); test before M5._
 
 ## Decision
 
-**Option C**, confirmed on the Google TV dongle (Shield pending). The app uses C only: Play services auth and the
+**Option C**, confirmed on the Google TV dongle (Shield deferred). The app uses C only: Play services auth and the
 TV OAuth client (and its two secrets) are no longer needed and can be deleted. Ashwin approved
 building C on 2026-12-21.
