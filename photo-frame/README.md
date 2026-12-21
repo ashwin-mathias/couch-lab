@@ -1,9 +1,11 @@
-# Sparky Photo Frame
+# Sparky Photo Gallery
+
+Shown on the TV as **Sparky Photo Gallery**; the code, package (`com.ashwin.sparkyphotoframe`) and folder keep the photo-frame name.
 
 A private Android TV app that shows slideshows of photos picked from your Google Photos library.
 Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 
-**Status: Milestone 1 (app skeleton).** Sign-in, Home, Settings and sign-out work. Picking photos into slideshows comes in M2, the player in M3.
+**Status: Milestone 2 (sets and storage).** Pick photos on the phone into saved slideshows, add to a slideshow, rename, delete. Downloads carry on after a restart (WorkManager). A storage limit (1, 2, 4 or 8 GB) is kept by asking which slideshows to delete; nothing is ever deleted automatically. The player comes in M3.
 
 ## Install on the TV (first time)
 
@@ -29,7 +31,7 @@ Auth findings: [docs/auth-decision.md](docs/auth-decision.md).
 - `domain/`: the library of saved sets and their files (`Library`).
 - `ui/`: the screens (Welcome, Sign in, Home, Set detail, Settings, Diagnostics), navigation and the
   shared view model. Theme and building blocks are in `ui/components/`.
-- `art/`: the icon's source drawing (`icon.svg`) and the full-size banner.
+- `art/`: Ashwin's icon pack at full size (`frame.png`, `play.png` 512 px store icon, `banner.png`, `portrait.png`).
 
 ## Network rule
 

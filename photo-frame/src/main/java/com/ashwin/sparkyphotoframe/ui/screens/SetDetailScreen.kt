@@ -29,12 +29,23 @@ import com.ashwin.sparkyphotoframe.ui.components.FrameColors
 import com.ashwin.sparkyphotoframe.ui.components.FrameSizes
 import com.ashwin.sparkyphotoframe.ui.components.ScreenFrame
 
-/** One set: Play, Shuffle play, Add photos, Rename, Delete. Play arrives in M3; add and rename in M2. */
+/** One set: Play, Shuffle play, Add photos, Rename, Delete, and download progress. Play arrives in M3. */
 @Composable
-fun SetDetailScreen(set: SetSummary?, onNotYet: (String) -> Unit, onDelete: () -> Unit) {
+fun SetDetailScreen(
+    set: SetSummary?,
+    storageFull: Boolean,
+    onNotYet: (String) -> Unit,
+    onAdd: () -> Unit,
+    onRename: () -> Unit,
+    onMakeRoom: () -> Unit,
+    onTick: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var confirmDelete by remember { mutableStateOf(false) }
     val play = remember { FocusRequester() }
     LaunchedEffect(set != null) { runCatching { play.requestFocus() } }
+    // While photos are downloading, keep the storage figure fresh so "storage full" shows promptly.
+    LaunchedEffect(set?.pendingCount ?: 0) { onTick() }
     Box(Modifier.fillMaxSize()) {
         ScreenFrame(title = set?.name ?: "Slideshow") {
             if (set == null) {
@@ -42,14 +53,24 @@ fun SetDetailScreen(set: SetSummary?, onNotYet: (String) -> Unit, onDelete: () -
                 return@ScreenFrame
             }
             Row {
-                CoverCard(title = "${set.photoCount} photos", subtitle = mb(set.bytes), coverPath = set.coverPath, onClick = { onNotYet("Play") },
-                    modifier = Modifier.width(CARD_W).height(CARD_H + 64.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CoverCard(title = "${set.photoCount} photos", subtitle = mb(set.bytes), coverPath = set.coverPath, onClick = { onNotYet("Play") },
+                        modifier = Modifier.width(CARD_W).height(CARD_H + 64.dp))
+                    if (set.pendingCount > 0) {
+                        if (storageFull) {
+                            Text("${set.pendingCount} photos waiting: storage is full", fontSize = FrameSizes.Body, color = FrameColors.Danger)
+                            FrameButton("Make room", onMakeRoom, Modifier.width(320.dp))
+                        } else {
+                            Text("Downloading… ${set.pendingCount} to go", fontSize = FrameSizes.Body, color = FrameColors.Accent)
+                        }
+                    }
+                }
                 Spacer(Modifier.width(48.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     FrameButton("Play", { onNotYet("Play") }, Modifier.width(320.dp).focusRequester(play))
                     FrameButton("Shuffle play", { onNotYet("Shuffle play") }, Modifier.width(320.dp))
-                    FrameButton("Add photos", { onNotYet("Add photos") }, Modifier.width(320.dp))
-                    FrameButton("Rename", { onNotYet("Rename") }, Modifier.width(320.dp))
+                    FrameButton("Add photos", onAdd, Modifier.width(320.dp))
+                    FrameButton("Rename", onRename, Modifier.width(320.dp))
                     FrameButton("Delete", { confirmDelete = true }, Modifier.width(320.dp), danger = true)
                 }
             }

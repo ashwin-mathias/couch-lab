@@ -67,7 +67,7 @@ fun SignInScreen(state: SignInState, onStart: () -> Unit, onCancel: () -> Unit) 
 }
 
 @Composable
-private fun Step(n: String, text: String) {
+internal fun Step(n: String, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Text(n, fontSize = FrameSizes.Heading, color = FrameColors.Accent, modifier = Modifier.width(36.dp))
         Text(text, fontSize = FrameSizes.Body, color = FrameColors.Text, modifier = Modifier.width(520.dp))
