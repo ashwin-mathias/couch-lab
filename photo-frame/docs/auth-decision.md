@@ -72,6 +72,10 @@ Google's normal web sign-in URL (`accounts.google.com/o/oauth2/v2/auth`), Web cl
    verifier, which never leaves the TV), and stores the refresh token encrypted with an AES-GCM key in
    the Android Keystore. Sign out revokes the token at Google and deletes it and the photos.
 
+Setup it needs: GitHub Pages serving the `gh-pages` branch, and the helper page's address saved as an
+authorized redirect URI on the **Web** client. `PF_OAUTH_CLIENT_ID_WEB` must hold that Web client's ID
+(build 6 got `redirect_uri_mismatch` until it did; the log's first line shows the ID's last 8 characters).
+
 Trade-offs: the Web client secret ships in the APK (Google treats installed-app secrets as not secret;
 PKCE means a stolen code alone is useless). The TV still talks only to Google; the helper page is only
 visited by the phone.
