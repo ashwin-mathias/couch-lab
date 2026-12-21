@@ -11,6 +11,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ashwin.sparkyphotoframe.domain.Library
 import com.ashwin.sparkyphotoframe.ui.screens.AboutScreen
+import com.ashwin.sparkyphotoframe.ui.screens.CoverPickerScreen
 import com.ashwin.sparkyphotoframe.ui.screens.DiagnosticsScreen
 import com.ashwin.sparkyphotoframe.ui.screens.FreeSpaceScreen
 import com.ashwin.sparkyphotoframe.ui.screens.HomeScreen
@@ -89,6 +90,7 @@ fun FrameNav(vm: AppViewModel) {
                 onPlay = { shuffle -> nav.navigate("play/$id?shuffle=$shuffle") },
                 onAdd = { nav.navigate("pick?setId=$id") },
                 onRename = { nav.navigate("rename/$id") },
+                onChooseCover = { nav.navigate("cover/$id") },
                 onMakeRoom = { vm.askToResume(id) },
                 onTick = vm::refreshStorage,
                 onDelete = { vm.deleteSet(id) { nav.popBackStack() } },
@@ -108,6 +110,13 @@ fun FrameNav(vm: AppViewModel) {
                 shuffle = (entry.arguments?.getBoolean("shuffle") ?: false) || slideshow.alwaysShuffle,
                 prefs = slideshow,
                 load = { vm.photosIn(id) },
+            )
+        }
+        composable("cover/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0L
+            CoverPickerScreen(
+                load = { vm.photosIn(id) },
+                onPick = { photoId -> vm.setCover(id, photoId) { nav.popBackStack() } },
             )
         }
         composable("rename/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

@@ -105,6 +105,9 @@ interface SetDao {
     @Query("UPDATE PhotoSet SET name = :name, updatedAt = :now WHERE id = :id")
     suspend fun rename(id: Long, name: String, now: Long)
 
+    @Query("UPDATE PhotoSet SET coverPhotoId = :photoId WHERE id = :id")
+    suspend fun setCover(id: Long, photoId: Long)
+
     @Query("UPDATE PhotoSet SET lastPlayedAt = :now WHERE id = :id")
     suspend fun markPlayed(id: Long, now: Long)
 

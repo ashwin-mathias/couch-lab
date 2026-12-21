@@ -37,6 +37,7 @@ fun SetDetailScreen(
     onPlay: (shuffle: Boolean) -> Unit,
     onAdd: () -> Unit,
     onRename: () -> Unit,
+    onChooseCover: () -> Unit,
     onMakeRoom: () -> Unit,
     onTick: () -> Unit,
     onDelete: () -> Unit,
@@ -66,11 +67,12 @@ fun SetDetailScreen(
                     }
                 }
                 Spacer(Modifier.width(48.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     FrameButton("Play", { onPlay(false) }, Modifier.width(320.dp).focusRequester(play))
                     FrameButton("Shuffle play", { onPlay(true) }, Modifier.width(320.dp))
                     FrameButton("Add photos", onAdd, Modifier.width(320.dp))
                     FrameButton("Rename", onRename, Modifier.width(320.dp))
+                    FrameButton("Choose cover", onChooseCover, Modifier.width(320.dp), enabled = set.photoCount > 0)
                     FrameButton("Delete", { confirmDelete = true }, Modifier.width(320.dp), danger = true)
                 }
             }

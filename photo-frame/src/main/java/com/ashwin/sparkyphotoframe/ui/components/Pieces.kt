@@ -139,14 +139,14 @@ val CARD_H = 216.dp
 
 /** Loads a small version of a photo for a card, off the main thread. */
 @Composable
-fun rememberCover(path: String?): ImageBitmap? {
+fun rememberCover(path: String?, minWidth: Int = 768): ImageBitmap? {
     val state = produceState<ImageBitmap?>(null, path) {
         value = if (path == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(path, bounds)
                 var sample = 1
-                while (bounds.outWidth / (sample * 2) >= 768) sample *= 2
+                while (bounds.outWidth / (sample * 2) >= minWidth) sample *= 2
                 BitmapFactory.decodeFile(File(path).path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
             }.getOrNull()
         }
